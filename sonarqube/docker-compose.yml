@@ -8,7 +8,7 @@ services:
       - "traefik.http.routers.sonarqube.entrypoints=web"
       - "traefik.http.services.sonarqube.loadbalancer.server.port=9000"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}sonarqube
-    image: sonarqube:26.9.0.129388-community
+    image: sonarqube:26.12.0.136340-community
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
       resources:
