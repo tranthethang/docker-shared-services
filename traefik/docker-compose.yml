@@ -30,7 +30,11 @@ services:
       - "--providers.docker.network=${SANDBOX_NAME:+${SANDBOX_NAME}_}traefik_proxy"
       - "--providers.docker.constraints=Label(`sandbox.stack`,`${SANDBOX_NAME:-sandbox}`)"
       - "--providers.docker.defaultRule=Host(`{{ normalize .Name }}.${DOMAIN:-sandbox.localhost}`)"
+      - "--providers.file.filename=/etc/traefik/config.yml"
+      - "--providers.file.watch=true"
       - "--log.level=${LOG_LEVEL:-WARN}"
+    volumes:
+      - ./config.yml:/etc/traefik/config.yml:ro
     logging:
       driver: json-file
       options:

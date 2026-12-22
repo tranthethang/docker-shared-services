@@ -1,1 +1,5 @@
 # Static Traefik file provider config (optional). TLS terminates at Caddy; no certs here.
+http:
+  serversTransports:
+    insecure-skip-verify:
+      insecureSkipVerify: true
