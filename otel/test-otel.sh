@@ -9,8 +9,11 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 get_unix_nano() {
-  if date +%s%N 2>/dev/null | grep -qv 'N'; then
-    date +%s%N
+  local ns
+  ns="$(date +%s%N 2>/dev/null || true)"
+  # BSD date without %N support prints a literal N.
+  if [[ "$ns" =~ ^[0-9]+$ ]]; then
+    echo "$ns"
   else
     python3 -c "import time; print(int(time.time() * 1e9))"
   fi
@@ -19,15 +22,11 @@ get_unix_nano() {
 echo "Testing OTel logs-first stack..."
 
 echo -n "Checking OTel Collector OTLP HTTP (4318)... "
-if curl -sf -o /dev/null -w "%{http_code}" http://localhost:4318 | grep -qE '^[0-9]+$'; then
+# Endpoint may return 404/405 on GET; connection success is enough.
+if curl -s -o /dev/null --connect-timeout 2 http://localhost:4318; then
   echo -e "${GREEN}UP${NC}"
 else
-  # Endpoint may return 404/405 on GET; connection success is enough.
-  if curl -s -o /dev/null --connect-timeout 2 http://localhost:4318; then
-    echo -e "${GREEN}UP${NC}"
-  else
-    echo -e "${RED}DOWN${NC}"
-  fi
+  echo -e "${RED}DOWN${NC}"
 fi
 
 echo -n "Checking Loki ready (3100)... "
@@ -48,7 +47,7 @@ echo "------------------------------------"
 
 TS="$(get_unix_nano)"
 echo "Sending test OTLP log to Collector (4318)..."
-curl -s -X POST "http://localhost:4318/v1/logs" \
+if ! curl -sS --fail-with-body -X POST "http://localhost:4318/v1/logs" \
   -H "Content-Type: application/json" \
   -d "{
   \"resourceLogs\": [{
@@ -61,7 +60,9 @@ curl -s -X POST "http://localhost:4318/v1/logs" \
     \"scopeLogs\": [{
       \"logRecords\": [{
         \"timeUnixNano\": \"${TS}\",
-        \"severity\": { \"stringValue\": \"hello from otel test-script\" },
+        \"severityNumber\": 9,
+        \"severityText\": \"INFO\",
+        \"body\": { \"stringValue\": \"hello from otel test-script\" },
         \"attributes\": [{
           \"key\": \"test.key\",
           \"value\": { \"stringValue\": \"test-value\" }
@@ -69,7 +70,11 @@ curl -s -X POST "http://localhost:4318/v1/logs" \
       }]
     }]
   }]
-}"
+}"; then
+  echo ""
+  echo -e "${RED}Log not accepted by the Collector.${NC}" >&2
+  exit 1
+fi
 
 echo ""
 echo -e "${GREEN}Log sent.${NC} Explore in Grafana: https://grafana.${DOMAIN}"
