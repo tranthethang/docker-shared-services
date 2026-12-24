@@ -1,139 +1,175 @@
 # Docker Shared Services
 
-![Docker Shared Services](assets/console.svg)
+> Run the databases, queues, auth, CI, and logging your local projects need from one Docker Compose stack.
 
-Local Docker Compose stack for common infra: databases, cache, messaging, CI/CD, auth, storage, and observability. Managed with a `Makefile` + the `dss` Rust binary in `cli/` (built with `cargo`).
+[![CI](https://github.com/tranthethang/docker-shared-services/actions/workflows/ci.yml/badge.svg)](https://github.com/tranthethang/docker-shared-services/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**macOS / Linux only.** Windows is unsupported (WSL2 may work, untested).
+![Docker Shared Services: five crew members working on one shared container barge](assets/cover.jpg)
 
-> **Local development only.** Host ports bind to `127.0.0.1`. Do not expose this stack to the internet.
+## Overview
+
+Your projects can share one Postgres, one Redis, and one mail catcher instead of each defining its own. This repo holds 49 services, and you start only the ones you need. The `dss` command starts a service's backends first and waits until they are ready.
+
+- **One password.** `make setup` generates a shared password and writes it to every service that takes one.
+- **One console.** `make console` shows status, health, and live logs, and starts or stops services.
+- **Local HTTPS names.** Web UIs open at `https://<service>.sandbox.localhost` through a companion proxy repo.
+- **Separate networks.** Databases sit on their own network, away from the reverse proxy.
+- **Exports.** `make package` copies the services you pick into a standalone stack under `dist/`.
+
+This stack is for local development on macOS and Linux. Published ports bind to `127.0.0.1`, so do not expose it to the internet or use it in production. Windows is unsupported, and WSL2 is untested.
 
 ## Quick start
 
-```bash
-# 0) Build the dss binary
-make build
+### Prerequisites
 
-# 1) Networks, .env files, shared password
-make setup
-# Or choose a secure shared password:
-#   make setup password='your-secure-password'
+- Docker Engine 20.10+ with Compose v2+
+- Make
+- A [Rust toolchain](https://rustup.rs/), because `cargo` builds `dss`
 
-# 2) TLS edge (sibling docker-shared-services-proxy repo)
-#    make setup && make cert && make up
-
-# 3) Start what you need
-make console                                   # interactive management console
-cli/target/release/dss up --service postgres   # one service (folder name)
-
-# 4) Check
-cli/target/release/dss ps
-cli/target/release/dss info                    # URLs / ports
-```
-
-HTTPS uses **Caddy** in the companion [docker-shared-services-proxy](https://github.com/tranthethang/docker-shared-services-proxy) repo (`make cert` + `make up` there). Traefik in this repo routes **HTTP only** on `traefik_proxy`; start Caddy before Traefik for browser access.
-
-Access UIs at `https://<service>.sandbox.localhost` when Caddy and Traefik are running.
-Use the domain names for browser UIs. Verdaccio also exposes `http://127.0.0.1:4873/` for host package managers.
-Run `make setup` before any direct `docker compose up`; Compose requires the generated `.env` files and credentials.
-The Traefik dashboard is at `https://traefik.sandbox.localhost/dashboard/` with username `admin` and the shared password in the root `.env`.
-
-## Shared password
-
-`make setup` writes **one** password into all service password fields (Postgres, Redis, MinIO, VictoriaLogs, …). Unique secrets (Garage, Woodpecker agent, Zitadel masterkey, oauth2-proxy cookie secret) stay separate.
-
-| Goal                   | Command                                                             |
-| ---------------------- | ------------------------------------------------------------------- |
-| Random shared password | `make setup`                                                        |
-| Choose a password      | `make setup password='your-secure-password'`                        |
-| Same via env           | `DSS_SHARED_PASSWORD='your-secure-password' make setup`             |
-| Rotate later           | `cli/target/release/dss env passwords --password 'NewPass' --force` |
-
-Value is stored as `DSS_SHARED_PASSWORD` in the root `.env`.
-
-## Common commands
-
-| Command                                         | What it does                                  |
-| ----------------------------------------------- | --------------------------------------------- |
-| `make setup`                                    | Networks, `.env`, shared password, Dozzle     |
-| `make console`                                  | Management console (needs an interactive TTY) |
-| `make package`                                  | Package a selected stack into `dist/`         |
-| `make validate`                                 | Validate all compose files                    |
-| `make build`                                    | Build `cli/target/release/dss`                |
-| `cli/target/release/dss up --service <folder>`  | Start one service (and its backends)          |
-| `cli/target/release/dss ps` / `health` / `info` | Observe status, health, and URLs              |
-| `cli/target/release/dss remove-config`          | Delete generated `.env` files (confirm)       |
-| `cli/target/release/dss teardown`               | **Wipe containers + volumes** (confirm)       |
+### Installation
 
 ```bash
-cli/target/release/dss up --service redis
-cli/target/release/dss logs --service gitea
-cli/target/release/dss restart --service postgres
+git clone https://github.com/tranthethang/docker-shared-services.git
+cd docker-shared-services
+make build     # compile cli/target/release/dss
+make setup     # create networks, .env files, and passwords
 ```
 
-### Dashboard
+Answer `y` when setup asks to create the missing `.env` files. In a script, run `cli/target/release/dss setup --yes` instead.
 
-`make console` opens a keyboard-driven terminal UI (ratatui) for status, health, logs, and lifecycle actions (`up`, `down`, `stop`, `restart`, multi-select `manage`).
+### Run your first service
+
+Start Postgres and send it a query:
 
 ```bash
-make console          # interactive terminal required
+cli/target/release/dss up --service postgres
+docker exec postgres psql -U postgres -tAc 'SELECT 1'
 ```
 
-Press `?` inside the dashboard for key bindings. Status updates automatically from Docker events. Press `l` on a service to follow its logs live (like `dss logs`); press `l` again to stop. Select services with `Space`, then press `m` and confirm to start the selected services and stop the rest. Without a TTY, use `cli/target/release/dss up --service <name>`, `cli/target/release/dss ps`, or `cli/target/release/dss --help`.
+The query prints:
 
-Switch the dashboard color theme with `DSS_THEME` (`gruvbox-light-soft` default, `ocean`, `amber`, `nord`):
+```text
+1
+```
+
+Database containers publish no host ports themselves. To connect from an app on your machine, start `host-bridge` after the database:
 
 ```bash
-DSS_THEME=ocean make console
+cli/target/release/dss up --service host-bridge
 ```
 
-## What’s included
+Postgres now answers at `localhost:5432`. Log in as `postgres` with the `DSS_SHARED_PASSWORD` value from the root `.env`.
 
-| Area        | Examples                                                                                            |
-| ----------- | --------------------------------------------------------------------------------------------------- |
-| Data        | Postgres 16, PgVector 17, MySQL, MariaDB, MongoDB, Redis, Memcached, ChromaDB, Qdrant               |
-| Messaging   | RabbitMQ, Kafka, Centrifugo                                                                         |
-| Auth / apps | Zitadel, oauth2-proxy (`auth.sandbox.localhost`), Supabase, Gitea, n8n, Appsmith, Hindsight, Hasura |
-| CI / ops    | Jenkins, Concourse, Woodpecker, SonarQube, Portainer, Dockge, Dozzle                                |
-| Storage     | MinIO, Garage                                                                                       |
-| Dev tools   | Verdaccio npm registry                                                                              |
-| Edge / obs  | Caddy (proxy repo), Traefik, OTel (Collector + VictoriaLogs)                                         |
+### Open web UIs over HTTPS
 
-Full catalog: [docs/services.md](docs/services.md).
+1. Clone [docker-shared-services-proxy](https://github.com/tranthethang/docker-shared-services-proxy) and install [mkcert](https://github.com/FiloSottile/mkcert).
+1. In that repo, run `make setup && make cert && make up` to start Caddy.
+1. Back in this repo, start Traefik and a service with a UI:
 
-## Layout
-
-```
-docker-compose.shared.yml   # networks: traefik_proxy, backend_net, data_net
-Makefile                    # day-to-day commands
-cli/                        # Rust crate `dss`: lifecycle, env and secrets, dashboard, packager
-<service>/                  # docker-compose.yml + .env.example
-docs/                       # deeper guides
+```bash
+cli/target/release/dss up --service traefik
+cli/target/release/dss up --service mailpit
 ```
 
-## Opt-in UI authentication
+Open `https://mailpit.sandbox.localhost`. The [HTTPS guide](docs/configuration.md#-https-edge-caddy) covers certificates and other proxies.
 
-Selected Traefik UIs can require login through `oauth2-proxy` (`https://auth.sandbox.localhost`) with any OIDC issuer. Auth is **off by default**. `make setup` only requires the oauth2-proxy cookie secret; an OIDC client id/secret are prerequisites when you configure the gateway.
+## Usage
 
-1. Start Traefik, register a confidential OIDC client with the callback URL, and set the issuer URL and client credentials in `oauth2-proxy/.env`. Then start oauth2-proxy. See [oauth2-proxy/README.md](oauth2-proxy/README.md).
-1. In a candidate service `.env` set `AUTH_ENABLED=true` and `AUTH_MIDDLEWARE=auth-default`, then restart that service.
-1. Candidates (remain disabled until you opt in): Mermaid Live Editor, Temporal UI, ChromaDB, Qdrant, Kafka UI.
+### Management console
 
-For Mermaid Live Editor, `AUTH_ENABLED=true` alone is not sufficient; make sure `AUTH_MIDDLEWARE=auth-default` is set instead of the default `auth-none`.
+![Management console](assets/console.svg)
 
-Details: [docs/configuration.md](docs/configuration.md#opt-in-oidc-ui-authentication).
+Run `make console` in an interactive terminal. Press `l` to follow a service's logs and `?` to list every key. To switch the set of running services, mark the ones you want with `Space`, then press `m` and confirm. The console starts those and stops the rest.
 
-## Docs
+Set `DSS_THEME` to `ocean`, `amber`, or `nord` to change the default `gruvbox-light-soft` colors.
 
-- [Services & access](docs/services.md)
-- [Configuration & networking](docs/configuration.md)
-- [Usage](docs/usage.md)
-- [Troubleshooting](docs/troubleshooting.md)
+### Command line
 
-## Requirements
+| Command                                           | What it does                            |
+| ------------------------------------------------- | --------------------------------------- |
+| `cli/target/release/dss up --service <name>`      | Start a service and its backends        |
+| `cli/target/release/dss down --service <name>`    | Remove its containers and keep its data |
+| `cli/target/release/dss restart --service <name>` | Restart a service                       |
+| `cli/target/release/dss logs --service <name>`    | Follow its logs                         |
+| `cli/target/release/dss ps`                       | Show the status of every service        |
+| `cli/target/release/dss info`                     | List URLs and ports                     |
+| `cli/target/release/dss teardown`                 | **Delete all containers and volumes**   |
 
-Docker Engine 20.10+, Compose v2+, Make, and a [Rust toolchain](https://rustup.rs/) (`cargo` builds the `dss` binary on first use). For HTTPS in the browser, clone [docker-shared-services-proxy](https://github.com/tranthethang/docker-shared-services-proxy) and install [mkcert](https://github.com/FiloSottile/mkcert) there.
+The [usage guide](docs/usage.md) has the remaining commands and console keys.
+
+### Available services
+
+`<name>` is the service's folder name.
+
+| Area                | Services                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Databases           | Postgres 16, PgVector (Postgres 17), MySQL 8, MariaDB, MongoDB, ChromaDB, Qdrant, PocketBase, Supabase |
+| Cache and messaging | Redis, Memcached, RabbitMQ, Kafka, Centrifugo                                                          |
+| Storage             | MinIO, Garage                                                                                          |
+| Auth and gateway    | Traefik, Zitadel, oauth2-proxy, host-bridge                                                            |
+| CI/CD               | Gitea, Act Runner, Jenkins, Concourse, Woodpecker, SonarQube                                           |
+| Workflows           | n8n, Node-RED, Temporal, Inngest                                                                       |
+| AI and search       | LiteLLM, Hindsight, Crawl4AI                                                                           |
+| Developer tools     | Appsmith, Hasura, Mailpit, Verdaccio, Gotenberg, LibreOffice Writer, Mermaid Live Editor               |
+| Admin UIs           | Adminer, Redis Insight, ChromaDB Admin, Garage UI, Portainer, Dockge                                   |
+| Observability       | OpenTelemetry Collector with VictoriaLogs, Bugsink, Dozzle                                             |
+
+The OpenTelemetry stack stores logs only. It accepts traces and metrics, then drops them.
+
+### Configuration
+
+The root `.env` holds the shared password, base domain, and stack name. Each service folder has its own `.env` for that service's settings.
+
+- [Change passwords, ports, or the domain](docs/configuration.md)
+- [Run several stacks on one host](docs/configuration.md#several-stacks-on-one-host)
+- [Require a login for selected UIs](docs/configuration.md#opt-in-oidc-ui-authentication), which is off by default
+- [Look up URLs and credentials](docs/services.md)
+
+## Project structure
+
+```text
+<service>/                  # docker-compose.yml and .env.example for one service
+cli/                        # Rust source of dss, plus the service catalog
+docs/                       # user guides; docs/dev/ holds contributor rules
+docker-compose.shared.yml   # shared networks
+Makefile                    # build, setup, console, and checks
+```
+
+Traefik reaches web UIs on `traefik_proxy`. Apps and workers use `backend_net`, and data stores use `data_net`. The [network guide](docs/network-segmentation.md) lists which containers join each one.
+
+## Development
+
+```bash
+make check     # formatting, clippy, shellcheck, tests, and Compose validation
+make hooks     # install the git hooks (needs prek)
+```
+
+`make check` needs [shellcheck](https://www.shellcheck.net/), a built `dss`, and the `.env` files from `make setup`. CI runs the same command on pull requests.
+
+Contributor rules:
+
+- [Quality gate](docs/dev/quality-gate.md)
+- [Adding a service](docs/dev/adding-a-service.md)
+- [Rust layout](docs/dev/rust-layout.md)
+- [AGENTS.md](AGENTS.md), the entry point for coding agents
+
+## Troubleshooting
+
+| Problem                                    | Solution                                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------------------- |
+| `dss not built`                            | Run `make build`                                                              |
+| `required variable ... is missing a value` | Run `make setup` to fill the missing `.env` values                            |
+| An app cannot reach `localhost:5432`       | Start `postgres`, then `host-bridge`                                          |
+| A `sandbox.localhost` URL does not open    | Start Caddy in the proxy repo, then `traefik` and the service                 |
+| A service does not start                   | Read `cli/target/release/dss logs --service <name>`, then run `make validate` |
+
+More fixes, including password rotation, are in the [troubleshooting guide](docs/troubleshooting.md).
+
+## Contributing and support
+
+Report bugs and ask questions in [GitHub Issues](https://github.com/tranthethang/docker-shared-services/issues). Pull requests are welcome; run `make check` before you open one.
 
 ## License
 
-See [LICENSE](LICENSE). Issues and PRs welcome.
+[MIT](LICENSE), copyright Thế Thắng Trần.
