@@ -3,13 +3,14 @@
 use super::app::App;
 use super::cursor::RowId;
 use super::manage::Change;
-use super::widgets::{format_bytes, health_style, rounded_block, state_dot};
+use super::theme::Theme;
+use super::widgets::{format_bytes, health_style, state_dot};
 use crate::catalog::{Catalog, CATEGORIES};
 use crate::docker::state::ServiceStatus;
 use ratatui::layout::Constraint;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Cell, Row, Table};
+use ratatui::widgets::{Row, Table};
 use std::collections::BTreeSet;
 
 /// One visible row in the grouped Services table.
@@ -24,6 +25,16 @@ pub enum TreeRow {
     Service {
         index: usize,
     },
+}
+
+/// Category of a service. A service without a known category belongs to `Other`.
+pub fn category_of(catalog: &Catalog, name: &str) -> &'static str {
+    let own = catalog.get(name).map(|e| e.category.as_str());
+    CATEGORIES
+        .iter()
+        .copied()
+        .find(|&c| own == Some(c))
+        .unwrap_or("Other")
 }
 
 /// Group `rows` by `catalog::CATEGORIES` (plus `"Other"`), sort A-Z within each group,
@@ -43,17 +54,7 @@ pub fn build_tree(
         let mut group_indices: Vec<usize> = rows
             .iter()
             .enumerate()
-            .filter(|(_, r)| {
-                let cat = catalog
-                    .get(&r.name)
-                    .map(|e| e.category.as_str())
-                    .unwrap_or("Other");
-                if category == "Other" {
-                    !CATEGORIES.contains(&cat)
-                } else {
-                    cat == category
-                }
-            })
+            .filter(|(_, r)| category_of(catalog, &r.name) == category)
             .map(|(i, _)| i)
             .collect();
 
@@ -121,18 +122,10 @@ pub fn fold_category(app: &mut App, category: &'static str, collapse: bool) {
 pub fn set_group_collapsed(app: &mut App, collapse: bool) {
     let cat = match app.selected_tree_row() {
         Some(TreeRow::Group { category, .. }) => Some(category),
-        Some(TreeRow::Service { index }) => app.rows.get(index).map(|r| {
-            let c = app
-                .catalog
-                .get(&r.name)
-                .map(|e| e.category.as_str())
-                .unwrap_or("Other");
-            CATEGORIES
-                .iter()
-                .copied()
-                .find(|&k| k == c)
-                .unwrap_or("Other")
-        }),
+        Some(TreeRow::Service { index }) => app
+            .rows
+            .get(index)
+            .map(|r| category_of(&app.catalog, &r.name)),
         None => None,
     };
     if let Some(c) = cat {
@@ -140,17 +133,71 @@ pub fn set_group_collapsed(app: &mut App, collapse: bool) {
     }
 }
 
-/// Render the grouped `Services` table.
-pub fn services_table(app: &App) -> Table<'static> {
+fn group_row(
+    t: &Theme,
+    category: &str,
+    (running, total): (usize, usize),
+    arrow: &str,
+) -> [Line<'static>; 4] {
+    let color = if running > 0 {
+        t.border_focus
+    } else {
+        t.text_muted
+    };
+    let style = Style::new().fg(color).add_modifier(Modifier::BOLD);
+    [
+        Line::styled(arrow.to_string(), style),
+        Line::styled(category.to_string(), style),
+        Line::styled(format!("{running}/{total} up"), style),
+        Line::raw(""),
+    ]
+}
+
+fn service_row(app: &App, r: &ServiceStatus) -> [Line<'static>; 4] {
     let t = &app.theme;
-    let vm_quarter = app
-        .capacity
-        .map(|c| c.mem_total_bytes / 4)
-        .filter(|&q| q > 0);
-    let rows: Vec<Row> = app
-        .tree_rows()
-        .into_iter()
-        .map(|entry| match entry {
+    let locked = app.locked.contains_key(&r.name);
+    let (dot, dot_style) = state_dot(r.state, t);
+    let green = Style::new().fg(t.green).add_modifier(Modifier::BOLD);
+    let red = Style::new().fg(t.red).add_modifier(Modifier::BOLD);
+    let (mark, mark_style, health, health_look) = match app.pending.get(&r.name) {
+        Some(Change::Start) => ("+", green, "will start", green),
+        Some(Change::Remove) => ("-", red, "will remove", red),
+        None => {
+            let mark = if locked { "—" } else { " " };
+            (mark, dot_style, r.health, health_style(r.health, t))
+        }
+    };
+    let name_color = if locked { t.text_muted } else { t.text_primary };
+    let (cpu, mem) = app.service_stats(r);
+    let usage = if mem > 0 || cpu > 0.0 {
+        // One decimal does not fit from 1000% on.
+        let decimals = usize::from(cpu < 999.95);
+        format!("{:>5} {cpu:>5.decimals$}%", format_bytes(mem))
+    } else {
+        "—".into()
+    };
+    let vm_quarter = app.capacity.map_or(0, |c| c.mem_total_bytes / 4);
+    let usage_style = if vm_quarter > 0 && mem > vm_quarter {
+        Style::new().fg(t.amber).add_modifier(Modifier::BOLD)
+    } else {
+        Style::new().fg(t.text_muted)
+    };
+    [
+        Line::from(vec![
+            Span::styled(mark, mark_style),
+            Span::styled(dot, dot_style),
+        ]),
+        Line::styled(format!("  {}", r.name), Style::new().fg(name_color)),
+        Line::styled(health, health_look),
+        Line::styled(usage, usage_style).right_aligned(),
+    ]
+}
+
+/// Build the grouped `Services` table. The first column holds the bar of the selected row.
+pub fn services_table(app: &App, selected: Option<usize>) -> Table<'static> {
+    let t = &app.theme;
+    let rows = app.tree_rows().into_iter().enumerate().map(|(i, entry)| {
+        let (cells, base) = match entry {
             TreeRow::Group {
                 category,
                 running,
@@ -158,76 +205,34 @@ pub fn services_table(app: &App) -> Table<'static> {
                 collapsed,
             } => {
                 let arrow = if collapsed { "▸" } else { "▾" };
-                let style = if running > 0 {
-                    t.border_focus
-                } else {
-                    t.text_muted
-                };
-                let cat_style = Style::new().fg(style).add_modifier(Modifier::BOLD);
-                Row::new(vec![
-                    Cell::from(arrow).style(cat_style),
-                    Cell::from(format!("{category} ({running}/{total})")).style(cat_style),
-                    Cell::from(""),
-                    Cell::from(""),
-                ])
-                .style(Style::new().bg(t.surface_elevated))
+                let cells = group_row(t, category, (running, total), arrow);
+                (cells, Style::new().bg(t.surface_elevated))
             }
-            TreeRow::Service { index } => {
-                let r = &app.rows[index];
-                let locked = app.locked.contains_key(&r.name);
-                let (dot, dot_style) = state_dot(r.state, t);
-                let green = Style::new().fg(t.green).add_modifier(Modifier::BOLD);
-                let red = Style::new().fg(t.red).add_modifier(Modifier::BOLD);
-                let (mark, mark_style, health, health_look) = match app.pending.get(&r.name) {
-                    Some(Change::Start) => ("+", green, "will start", green),
-                    Some(Change::Remove) => ("-", red, "will remove", red),
-                    None => {
-                        let mark = if locked { "—" } else { " " };
-                        (mark, dot_style, r.health, health_style(r.health, t))
-                    }
-                };
-                let name_style =
-                    Style::new().fg(if locked { t.text_muted } else { t.text_primary });
-                let (cpu, mem) = app.service_stats(r);
-                let usage = if mem > 0 || cpu > 0.0 {
-                    format!("{} {:>4.1}%", format_bytes(mem), cpu)
-                } else {
-                    "—".into()
-                };
-                let usage_style = if vm_quarter.is_some_and(|q| mem > q) {
-                    Style::new().fg(t.amber).add_modifier(Modifier::BOLD)
-                } else {
-                    Style::new().fg(t.text_muted)
-                };
-                Row::new(vec![
-                    Cell::from(Line::from(vec![
-                        Span::styled(mark, mark_style),
-                        Span::styled(dot, dot_style),
-                    ])),
-                    Cell::from(format!("  {}", r.name)).style(name_style),
-                    Cell::from(health).style(health_look),
-                    Cell::from(usage).style(usage_style),
-                ])
-            }
-        })
-        .collect();
+            TreeRow::Service { index } => (service_row(app, &app.rows[index]), Style::new()),
+        };
+        if selected != Some(i) {
+            let bar = std::iter::once(Line::raw(" "));
+            return Row::new(bar.chain(cells)).style(base);
+        }
+        let text = Style::new().fg(t.text_primary).add_modifier(Modifier::BOLD);
+        let bar = Line::styled("▌", Style::new().fg(t.border_focus));
+        let cells = cells.map(|mut line| {
+            line.spans.iter_mut().for_each(|s| s.style = text);
+            line.style(text)
+        });
+        Row::new(std::iter::once(bar).chain(cells)).style(Style::new().bg(t.surface_selected))
+    });
     let widths = [
-        Constraint::Length(3),
-        Constraint::Min(18),
+        Constraint::Length(1),
+        Constraint::Length(2),
+        Constraint::Min(21),
         Constraint::Length(11),
         Constraint::Length(12),
     ];
+    let header = ["", "", "Service", "Health"].map(Line::raw).into_iter();
+    let header = header.chain(std::iter::once(Line::raw("MEM / CPU").right_aligned()));
     Table::new(rows, widths)
-        .header(
-            Row::new(["", "Service", "Health", "MEM / CPU"])
-                .style(Style::new().fg(t.text_muted).add_modifier(Modifier::BOLD)),
-        )
-        .row_highlight_style(
-            Style::new()
-                .bg(t.surface_elevated)
-                .add_modifier(Modifier::BOLD),
-        )
-        .block(rounded_block(" Services ", !app.filter_mode, t))
+        .header(Row::new(header).style(Style::new().fg(t.text_muted).add_modifier(Modifier::BOLD)))
 }
 
 #[cfg(test)]

@@ -34,7 +34,7 @@ pub fn telemetry_bar(app: &App) -> Paragraph<'static> {
         .disk_usage
         .map(|d| {
             format!(
-                "{} ({} free)",
+                "{} ({} reclaimable)",
                 format_bytes(d.total_bytes),
                 format_bytes(d.reclaimable_bytes)
             )

@@ -1,12 +1,47 @@
 //! Lines of the Details panel.
 
 use super::app::App;
+use super::tree::{category_of, TreeRow};
 use super::widgets::{format_bytes, health_style, state_dot};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
+/// Name, running count, and running services of a selected group.
+fn group_lines(app: &App, category: &str, running: usize, total: usize) -> Vec<Line<'static>> {
+    let t = &app.theme;
+    let muted = Style::new().fg(t.text_muted);
+    let names: Vec<&str> = app
+        .rows
+        .iter()
+        .filter(|r| r.running_count > 0 && category_of(&app.catalog, &r.name) == category)
+        .map(|r| r.name.as_str())
+        .collect();
+    let list = if names.is_empty() {
+        Span::styled("none", muted)
+    } else {
+        Span::styled(names.join(", "), Style::new().fg(t.text_primary))
+    };
+    vec![
+        Line::styled(
+            category.to_string(),
+            Style::new().fg(t.border_focus).add_modifier(Modifier::BOLD),
+        ),
+        Line::styled(format!("{running} of {total} services running"), muted),
+        Line::from(vec![Span::styled("Running: ", muted), list]),
+    ]
+}
+
 pub fn detail_lines(app: &App) -> Vec<Line<'static>> {
     let t = &app.theme;
+    if let Some(TreeRow::Group {
+        category,
+        running,
+        total,
+        ..
+    }) = app.selected_tree_row()
+    {
+        return group_lines(app, category, running, total);
+    }
     let Some(row) = app.selected_row() else {
         let msg = if app.error.is_empty() {
             "Select a service or group."

@@ -4,9 +4,9 @@ use super::app::App;
 use super::details::detail_lines;
 use super::modal::render_modal;
 use super::telemetry::telemetry_bar;
-use super::text::{wrap_all, wrap_tail};
+use super::text::{wrap_all, wrap_line, wrap_tail};
 use super::theme::Theme;
-use super::tree::services_table;
+use super::tree::{services_table, TreeRow};
 use super::widgets::{keycap_line, rounded_block};
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::Style;
@@ -45,6 +45,48 @@ fn inner(area: Rect) -> (usize, usize) {
         usize::from(area.width.saturating_sub(2)),
         usize::from(area.height.saturating_sub(2)),
     )
+}
+
+/// Why the list is empty and what to press. `None` when it has rows.
+fn empty_message(app: &App) -> Option<String> {
+    let needle = app.filter.trim();
+    if !app.tree_rows().is_empty() {
+        None
+    } else if !app.error.is_empty() {
+        Some(format!("{} Press R to retry.", app.error))
+    } else if app.rows.is_empty() {
+        Some("Loading services…".into())
+    } else if needle.is_empty() {
+        Some("No service is running. Press f to show all services.".into())
+    } else if app.active_only {
+        Some(format!(
+            "No running service matches \"{needle}\". Press / to edit the filter, or f to show all services."
+        ))
+    } else {
+        Some(format!(
+            "No service matches \"{needle}\". Press / to edit the filter."
+        ))
+    }
+}
+
+/// Draw the service list, or the reason why it is empty.
+fn render_services(frame: &mut Frame, app: &App, area: Rect) {
+    let t = &app.theme;
+    let block = rounded_block(" Services ", !app.filter_mode, t);
+    if let Some(message) = empty_message(app) {
+        let color = if app.error.is_empty() {
+            t.text_muted
+        } else {
+            t.red
+        };
+        let line = Line::styled(message, Style::new().fg(color));
+        let lines = wrap_line(&line, usize::from(block.inner(area).width));
+        frame.render_widget(Paragraph::new(lines).block(block), area);
+        return;
+    }
+    let selected = app.selected_tree_row().map(|_| app.selected);
+    let mut state = TableState::default().with_selected(selected);
+    frame.render_stateful_widget(services_table(app, selected).block(block), area, &mut state);
 }
 
 pub fn draw(frame: &mut Frame, app: &App) {
@@ -86,14 +128,14 @@ pub fn draw(frame: &mut Frame, app: &App) {
             .direction(Direction::Horizontal)
             .constraints([Constraint::Percentage(44), Constraint::Percentage(56)])
             .split(outer[2]);
-        let mut state = TableState::default().with_selected(Some(app.selected));
-        frame.render_stateful_widget(services_table(app), main[0], &mut state);
+        render_services(frame, app, main[0]);
         main[1]
     };
     let side = Layout::vertical([Constraint::Min(5), ops_constraint]).split(side_area);
-    let title = match (&app.log_target, app.selected_row()) {
+    let title = match (&app.log_target, app.selected_tree_row()) {
         (Some(target), _) => format!(" Logs · {target} "),
-        (None, Some(r)) => format!(" Details · {} ", r.name),
+        (None, Some(TreeRow::Service { index })) => format!(" Details · {} ", app.rows[index].name),
+        (None, Some(TreeRow::Group { category, .. })) => format!(" Details · {category} "),
         (None, None) => " Details ".into(),
     };
     let (width, height) = inner(side[0]);

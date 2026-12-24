@@ -1,22 +1,23 @@
 //! Render tests for the dashboard.
 
 use super::*;
+use crate::docker::stats::DiskUsage;
 use crate::tui::app::tests::{code, key, loaded, row, select_service};
 use crate::tui::app::{Effect, Modal, Msg, Plan};
 use crossterm::event::KeyCode;
 use ratatui::backend::TestBackend;
+use ratatui::buffer::Buffer;
 use ratatui::Terminal;
 
-fn render(app: &App, width: u16, height: u16) -> String {
+fn buffer(app: &App, width: u16, height: u16) -> Buffer {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal.draw(|f| draw(f, app)).unwrap();
-    terminal
-        .backend()
-        .buffer()
-        .content()
-        .iter()
-        .map(|c| c.symbol())
-        .collect()
+    terminal.backend().buffer().clone()
+}
+
+fn render(app: &App, width: u16, height: u16) -> String {
+    let cells = buffer(app, width, height);
+    cells.content().iter().map(|c| c.symbol()).collect()
 }
 
 #[test]
@@ -130,4 +131,56 @@ fn the_list_header_and_modal_show_the_pending_changes() {
     assert!(text.contains("· 1 to start, 1 to remove"));
     app.on_key(key('m'));
     assert!(render(&app, 120, 36).contains("Start 1, remove 1"));
+}
+
+#[test]
+fn only_the_selected_row_has_the_bar_and_its_background() {
+    let app = loaded();
+    let (cells, t) = (buffer(&app, 120, 36), app.theme);
+    let list: Vec<u16> = (6..34).filter(|&y| cells[(1, y)].symbol() == "▌").collect();
+    // Row 5 is the table header, row 6 the Database group, and row 7 postgres.
+    assert_eq!(list, [7]);
+    assert_eq!(cells[(1, 7)].fg, t.border_focus);
+    for x in 1..50 {
+        assert_eq!(cells[(x, 7)].bg, t.surface_selected);
+        assert_eq!(cells[(x, 6)].bg, t.surface_elevated);
+        assert!(x == 1 || cells[(x, 7)].symbol() == " " || cells[(x, 7)].fg == t.text_primary);
+    }
+}
+
+#[test]
+fn a_selected_group_shows_its_running_services() {
+    let mut app = loaded();
+    app.on_key(key('k'));
+    let text = render(&app, 120, 36);
+    assert!(text.contains("Details · Database") && text.contains("1 of 1 services running"));
+    assert!(text.contains("Running: postgres"));
+}
+
+#[test]
+fn empty_lists_say_why_and_what_to_press() {
+    let mut app = loaded();
+    app.filter = "zzz".into();
+    let text = render(&app, 160, 36);
+    assert!(text.contains("No service matches \"zzz\". Press / to edit the filter."));
+    app.filter.clear();
+    app.active_only = true;
+    app.rows.iter_mut().for_each(|r| r.running_count = 0);
+    let text = render(&app, 160, 36);
+    assert!(text.contains("No service is running. Press f to show all services."));
+    app.on_msg(Msg::Statuses(Err("Cannot reach Docker.".into())));
+    let text = render(&app, 160, 36);
+    assert!(text.contains("Cannot reach Docker. Press R to retry."));
+}
+
+#[test]
+fn the_header_names_the_reclaimable_disk_space() {
+    let mut app = App::new();
+    app.on_msg(Msg::DiskUsage(DiskUsage {
+        total_bytes: 28 << 30,
+        reclaimable_bytes: 13 << 30,
+        ..DiskUsage::default()
+    }));
+    let text = render(&app, 120, 36);
+    assert!(text.contains("Disk 28.0G (13.0G reclaimable)") && !text.contains("free)"));
 }
