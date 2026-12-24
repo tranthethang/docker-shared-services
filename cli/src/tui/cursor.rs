@@ -142,7 +142,7 @@ impl App {
                 self.rows = rows;
                 self.locked = locked;
                 self.drop_done_changes();
-                if !self.busy && self.log_target.is_none() {
+                if !self.busy && self.log_target.is_none() && !self.must_move {
                     self.status = format!("Loaded {} services", self.rows.len());
                 }
             }

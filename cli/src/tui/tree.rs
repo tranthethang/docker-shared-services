@@ -106,6 +106,10 @@ pub fn build_tree(
 
 /// Collapse or expand a category group. When that hides the selected service, select its group.
 pub fn fold_category(app: &mut App, category: &'static str, collapse: bool) {
+    // A filter auto-expands every group, so folding would have no visible effect until cleared.
+    if !app.filter.trim().is_empty() {
+        return;
+    }
     if collapse {
         app.collapsed.insert(category.to_string());
         if app.selected_id.clone().is_some_and(|id| app.select_id(&id)) {

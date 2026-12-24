@@ -146,3 +146,26 @@ fn a_fold_selects_the_group_without_a_block() {
     assert_eq!(app.selected_id, Some(RowId::Group("Cache & Queue")));
     assert!(!app.must_move && app.selected_tree_row().is_some());
 }
+
+#[test]
+fn a_refresh_keeps_the_moved_status_while_blocked() {
+    let mut app = loaded();
+    app.on_key(key('k'));
+    filter(&mut app, "redis");
+    assert!(app.must_move && app.status.contains("moved to redis"));
+    refresh(&mut app);
+    assert!(app.must_move && app.status.contains("moved to redis"));
+}
+
+#[test]
+fn folding_during_a_filter_does_not_collapse_the_group() {
+    let mut app = loaded();
+    select_service(&mut app, "redis");
+    filter(&mut app, "redis");
+    app.on_key(code(KeyCode::Left));
+    assert!(app.collapsed.is_empty());
+    app.on_key(key('/'));
+    (0..5).for_each(|_| drop(app.on_key(code(KeyCode::Backspace))));
+    app.on_key(code(KeyCode::Enter));
+    assert_eq!((name(&app), app.must_move), ("redis", false));
+}

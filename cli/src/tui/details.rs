@@ -10,12 +10,13 @@ use ratatui::text::{Line, Span};
 fn group_lines(app: &App, category: &str, running: usize, total: usize) -> Vec<Line<'static>> {
     let t = &app.theme;
     let muted = Style::new().fg(t.text_muted);
-    let names: Vec<&str> = app
+    let mut names: Vec<&str> = app
         .rows
         .iter()
         .filter(|r| r.running_count > 0 && category_of(&app.catalog, &r.name) == category)
         .map(|r| r.name.as_str())
         .collect();
+    names.sort_by_key(|n| n.to_ascii_lowercase());
     let list = if names.is_empty() {
         Span::styled("none", muted)
     } else {
