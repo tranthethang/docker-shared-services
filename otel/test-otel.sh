@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# End-to-end check: send one OTLP log to the Collector, then read it back from VictoriaLogs.
+cd "$(dirname "$0")"
+
 # Base domain of DSS hostnames; matches DOMAIN in the root .env.
 DOMAIN="${DOMAIN:-sandbox.localhost}"
+PROBE="${SANDBOX_NAME:+${SANDBOX_NAME}-}otel-collector-probe"
 
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 NC='\033[0m'
+
+fail() {
+  echo -e "${RED}$1${NC}" >&2
+  exit 1
+}
+
+env_value() {
+  sed -n "s/^$1=//p" .env | tail -n 1
+}
 
 get_unix_nano() {
   local ns
@@ -19,35 +32,31 @@ get_unix_nano() {
   fi
 }
 
-echo "Testing OTel logs-first stack..."
+# The probe shares the Collector's network, so this works without Traefik.
+# Credentials go through stdin to stay out of the process list.
+query_logs() {
+  printf 'user = "%s:%s"\n' "$USER_NAME" "$PASSWORD" |
+    docker exec -i "$PROBE" curl -sS --fail-with-body -K - \
+      http://victorialogs:9428/select/logsql/query --data-urlencode "query=$1"
+}
 
-echo -n "Checking OTel Collector OTLP HTTP (4318)... "
-# Endpoint may return 404/405 on GET; connection success is enough.
-if curl -s -o /dev/null --connect-timeout 2 http://localhost:4318; then
-  echo -e "${GREEN}UP${NC}"
-else
-  echo -e "${RED}DOWN${NC}"
-fi
+[[ -f .env ]] || fail "otel/.env not found. Run make setup."
+USER_NAME="$(env_value VICTORIALOGS_USER)"
+USER_NAME="${USER_NAME:-admin}"
+PASSWORD="$(env_value VICTORIALOGS_PASSWORD)"
 
-echo -n "Checking Loki ready (3100)... "
-if curl -sf http://localhost:3100/ready >/dev/null; then
-  echo -e "${GREEN}UP${NC}"
-else
-  echo -e "${RED}DOWN${NC}"
-fi
-
-echo -n "Checking Grafana health (grafana.${DOMAIN})... "
-if curl -skf "https://grafana.${DOMAIN}/api/health" >/dev/null; then
-  echo -e "${GREEN}UP${NC}"
-else
-  echo -e "${RED}DOWN${NC}"
-fi
-
-echo "------------------------------------"
+echo -n "Collector and VictoriaLogs health... "
+# Right after "up" the Collector needs a few seconds to open its ports.
+docker exec "$PROBE" curl -fsS --fail-early --retry 15 --retry-delay 1 --retry-connrefused \
+  -o /dev/null -o /dev/null \
+  http://127.0.0.1:13133/ http://victorialogs:9428/health 2>/dev/null ||
+  fail "DOWN. Try: cli/target/release/dss restart --service otel"
+echo -e "${GREEN}UP${NC}"
 
 TS="$(get_unix_nano)"
-echo "Sending test OTLP log to Collector (4318)..."
-if ! curl -sS --fail-with-body -X POST "http://localhost:4318/v1/logs" \
+MESSAGE="otel-smoke-${TS}"
+echo -n "Sending a test log to localhost:4318... "
+curl -sS --fail-with-body -o /dev/null -X POST "http://localhost:4318/v1/logs" \
   -H "Content-Type: application/json" \
   -d "{
   \"resourceLogs\": [{
@@ -62,22 +71,21 @@ if ! curl -sS --fail-with-body -X POST "http://localhost:4318/v1/logs" \
         \"timeUnixNano\": \"${TS}\",
         \"severityNumber\": 9,
         \"severityText\": \"INFO\",
-        \"body\": { \"stringValue\": \"hello from otel test-script\" },
-        \"attributes\": [{
-          \"key\": \"test.key\",
-          \"value\": { \"stringValue\": \"test-value\" }
-        }]
+        \"body\": { \"stringValue\": \"${MESSAGE}\" }
       }]
     }]
   }]
-}"; then
-  echo ""
-  echo -e "${RED}Log not accepted by the Collector.${NC}" >&2
-  exit 1
-fi
+}" || fail "Log not accepted by the Collector."
+echo -e "${GREEN}ACCEPTED${NC}"
 
-echo ""
-echo -e "${GREEN}Log sent.${NC} Explore in Grafana: https://grafana.${DOMAIN}"
-echo "  LogQL hint: {service_name=\"test-script\"} or {container=~\".+\"}"
-echo ""
-echo "Trace/metric OTLP is accepted by the collector but dropped (nop) until Tempo/Prometheus are added."
+echo -n "Reading it back from VictoriaLogs... "
+# The Collector batches for up to 5s before it exports.
+for _ in $(seq 1 15); do
+  if query_logs "_time:5m \"${MESSAGE}\"" | grep -F "$MESSAGE" >/dev/null; then
+    echo -e "${GREEN}FOUND${NC}"
+    echo "UI: https://victorialogs.${DOMAIN}/select/vmui/  query: service.name:=\"test-script\""
+    exit 0
+  fi
+  sleep 1
+done
+fail "NOT FOUND after 15s. Check: docker logs otel-collector"

@@ -90,7 +90,7 @@ cli/target/release/dss env passwords --password 'MyNewSharedPass' --force
 ```
 
 The chosen value is stored as `DSS_SHARED_PASSWORD` in the root `.env` and copied
-into each service’s password variables (Postgres, Redis, MinIO, Grafana, …).
+into each service’s password variables (Postgres, Redis, MinIO, VictoriaLogs, …).
 Run `make setup` before direct `docker compose up` commands so the required `.env` files and credentials exist.
 The Traefik dashboard uses `admin` and this shared password at `https://traefik.sandbox.localhost/dashboard/`.
 

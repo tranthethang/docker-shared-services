@@ -26,7 +26,7 @@ If the token in `garage_ui/.env` does not match `garage/.env`, cluster data will
 
 garage-webui uses **`AUTH_USER_PASS`**: a `username:bcrypt_hash` string (not Traefik basic auth).
 
-**Default (after `make setup`):** user **`admin`**, password **`DSS_SHARED_PASSWORD`** from the root `.env` — same as Traefik, Grafana, RabbitMQ, and the other stack UIs.
+**Default (after `make setup`):** user **`admin`**, password **`DSS_SHARED_PASSWORD`** from the root `.env` — same as Traefik, VictoriaLogs, RabbitMQ, and the other stack UIs.
 
 `make setup` / `fill-shared-password` writes `GARAGE_UI_AUTH_USER_PASS` as a bcrypt line derived from that password (requires `htpasswd` on the host, e.g. macOS `/usr/sbin/htpasswd`).
 

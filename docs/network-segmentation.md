@@ -6,7 +6,7 @@ Docker Shared Services uses a three-tier network segmentation model that isolate
 
 1. **`traefik_proxy`** (`10.0.0.0/16`): The public-facing edge network. Connects Traefik reverse proxy to services that expose Web UIs or HTTP APIs routed by Traefik (`https://*.sandbox.localhost`).
 1. **`backend_net`** (`10.1.0.0/16`): The internal application and orchestration network. Interconnects application logic containers, background workers, and CI/CD agents. Data stores are not attached to it.
-1. **`data_net`** (`10.2.0.0/16`): The data storage and persistence network. Data stores (relational and document databases, caches, message brokers, vector stores, Loki) attach only here, plus `traefik_proxy` when they have a UI. Only declared clients join it (see [Data tier rules](#data-tier-rules)). Traefik does NOT connect to `data_net`.
+1. **`data_net`** (`10.2.0.0/16`): The data storage and persistence network. Data stores (relational and document databases, caches, message brokers, vector stores, VictoriaLogs) attach only here, plus `traefik_proxy` when they have a UI. Only declared clients join it (see [Data tier rules](#data-tier-rules)). Traefik does NOT connect to `data_net`.
 
 ## Network Topology & Addressing
 
@@ -59,10 +59,8 @@ Below is the mapping for all container services in the repository:
 | **n8n**                     | Workflow Automation       |       ✅        |      ✅       |     ✅     | Traefik Web UI + DB connectors & APIs                |
 | **node-red**                | Flow-Based Automation     |       ✅        |      ✅       |     ✅     | Traefik Web UI + DB connectors & APIs                |
 | **oauth2-proxy**            | Auth Gateway              |       ✅        |      ✅       |     ❌     | Traefik Auth Gateway + configured OIDC issuer        |
-| **otel-collector**          | OpenTelemetry Collector   |       ❌        |      ✅       |     ✅     | OTLP on backend_net; exports to Loki                 |
-| **grafana**                 | Observability Dashboard   |       ✅        |      ✅       |     ✅     | Traefik Web UI + Loki on data_net                    |
-| **loki**                    | Log Aggregator            |       ❌        |      ❌       |     ✅     | data_net only; otel clients join data_net            |
-| **alloy**                   | Docker Log Shipper        |       ❌        |      ✅       |     ✅     | Docker API via alloy-socket-proxy; Loki on data_net  |
+| **otel-collector**          | OpenTelemetry Collector   |       ❌        |      ✅       |     ✅     | OTLP on backend_net; exports to VictoriaLogs         |
+| **victorialogs**            | Log Store & UI            |       ✅        |      ❌       |     ✅     | Traefik Web UI; otel-collector writes on data_net    |
 | **pgvector**                | PostgreSQL 17 + Vector    |       ❌        |      ❌       |     ✅     | data_net only; Hindsight joins data_net              |
 | **pocketbase**              | PocketBase Backend & UI   |       ✅        |      ✅       |     ❌     | Traefik Web UI + backend API                         |
 | **postgres**                | PostgreSQL 16 Shared DB   |       ❌        |      ❌       |     ✅     | data_net only; consumers join data_net               |
@@ -87,16 +85,15 @@ Below is the mapping for all container services in the repository:
 | **zitadel-login**           | Zitadel Login UI          |       ✅        |      ✅       |     ❌     | Traefik Ingress + Zitadel core                       |
 | **traefik-socket-proxy**    | Docker Socket Proxy       |       ❌        |      ❌       |     ❌     | Traefik-only Docker API on internal traefik_docker   |
 | **dozzle-socket-proxy**     | Docker Socket Proxy       |       ❌        |      ❌       |     ❌     | Dozzle-only Docker API on internal dozzle_docker     |
-| **alloy-socket-proxy**      | Docker Socket Proxy       |       ❌        |      ❌       |     ❌     | Alloy-only Docker API on internal otel_docker        |
 
 ## Data tier rules
 
 `cli/src/repo_rules.rs` (`make test`) enforces these rules:
 
-- Every data store is on `data_net` and not on `backend_net`. Data stores: `postgres`, `pgvector`, `mysql8`, `mariadb`, `mongodb`, `redis`, `memcached`, `kafka`, `loki`, `supabase-db`, `chromadb`, `qdrant`, `rabbitmq`.
+- Every data store is on `data_net` and not on `backend_net`. Data stores: `postgres`, `pgvector`, `mysql8`, `mariadb`, `mongodb`, `redis`, `memcached`, `kafka`, `victorialogs`, `supabase-db`, `chromadb`, `qdrant`, `rabbitmq`.
 - A non-data container joins `data_net` only when one of these holds:
   - its project is a consumer of a data store in `PACKAGE_REQUIRES` (`cli/src/config.rs`);
-  - it is in the same Compose project as a data store (for example `kafka-ui`, `grafana`, the Supabase services);
+  - it is in the same Compose project as a data store (for example `kafka-ui`, `otel-collector`, the Supabase services);
   - its project is a data-store UI or TCP bridge listed in `DATA_CLIENT_UI_SERVICES` (includes `host-bridge`).
 - Every `PACKAGE_REQUIRES` consumer of a data store has a container on `data_net`.
 
@@ -112,7 +109,6 @@ A `:ro` bind mount of `/var/run/docker.sock` does not limit the Docker API. A cl
 | ---------------- | ------------------------- | ------------------- | --------------------------------- |
 | traefik          | `traefik-socket-proxy`    | `traefik_docker`    | `CONTAINERS`                      |
 | dozzle           | `dozzle-socket-proxy`     | `dozzle_docker`     | `CONTAINERS`, `INFO`              |
-| alloy            | `alloy-socket-proxy`      | `otel_docker`       | `CONTAINERS`, `NETWORKS`          |
 | woodpecker-agent | `woodpecker-socket-proxy` | `woodpecker_docker` | runs CI containers (`POST`, etc.) |
 
 `portainer`, `dockge`, and `act_runner` mount the socket read-write because they manage containers. Treat each of them as root-equivalent on the host.

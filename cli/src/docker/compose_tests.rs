@@ -55,9 +55,12 @@ fn stack_services_falls_back_to_the_service_name() {
     assert_eq!(stack_services(&fake, "redis"), ["redis"]);
     let ok = Fake {
         calls: RefCell::default(),
-        reply: Box::new(|_| out(true, "grafana\n loki \n\nalloy\n", "")),
+        reply: Box::new(|_| out(true, "otel-collector\n victorialogs \n\nprobe\n", "")),
     };
-    assert_eq!(stack_services(&ok, "otel"), ["grafana", "loki", "alloy"]);
+    assert_eq!(
+        stack_services(&ok, "otel"),
+        ["otel-collector", "victorialogs", "probe"]
+    );
 }
 
 #[test]
