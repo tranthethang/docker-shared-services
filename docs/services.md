@@ -119,16 +119,17 @@ ______________________________________________________________________
 
 ## 📊 Service Statistics
 
-- **Total Services**: 20
-- **Databases**: 4 (PostgreSQL, MySQL, MongoDB, Redis)
-- **Message Brokers**: 1 (RabbitMQ)
-- **CI/CD Platforms**: 3 (Jenkins, Concourse, Gitea)
-- **Workflow & Background Jobs**: 3 (Inngest, Temporal, Node-RED)
-- **Web Crawling & Scraping**: 1 (Crawl4AI)
-- **Analysis Tools**: 1 (SonarQube)
-- **Storage**: 2 (MinIO, Object Storage)
-- **Caching**: 2 (Redis, Memcached)
-- **Management UIs**: 3 (Adminer, Redis Insight, Traefik)
+- **Total Services**: 49
+- **AI & Search**: 3 (Crawl4AI, Hindsight, LiteLLM)
+- **Admin UI**: 6 (Adminer, ChromaDB Admin, Dockge, Garage UI, Portainer, Redis Insight)
+- **Auth & Gateway**: 4 (host-bridge, oauth2-proxy, Traefik, Zitadel)
+- **CI/CD**: 6 (Act Runner, Concourse, Gitea, Jenkins, SonarQube, Woodpecker)
+- **Cache & Queue**: 5 (Centrifugo, Kafka, Memcached, RabbitMQ, Redis)
+- **Database**: 9 (ChromaDB, MariaDB, MongoDB, MySQL 8, PgVector, PocketBase, Postgres 16, Qdrant, Supabase)
+- **Dev Tools**: 7 (Appsmith, Gotenberg, Hasura, LibreOffice Writer, Mailpit, Mermaid Live Editor, Verdaccio)
+- **Observability**: 3 (Bugsink, Dozzle, OTel Collector with VictoriaLogs)
+- **Storage**: 2 (Garage, MinIO)
+- **Workflow & Automation**: 4 (Inngest, n8n, Node-RED, Temporal)
 
 ______________________________________________________________________
 
