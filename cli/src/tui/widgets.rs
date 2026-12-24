@@ -1,13 +1,9 @@
 //! Reusable TUI widgets and formatting helpers.
 
-use super::app::{App, Modal};
-use super::presets::{available_services, PRESETS};
 use super::theme::Theme;
-use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph, Wrap};
-use ratatui::Frame;
+use ratatui::widgets::{Block, BorderType, Borders};
 use std::collections::VecDeque;
 
 const GAUGE_BLOCKS: [char; 8] = ['▏', '▎', '▍', '▌', '▋', '▊', '▉', '█'];
@@ -103,7 +99,7 @@ pub fn rounded_block<'a>(title: impl Into<Line<'a>>, focused: bool, theme: &Them
 }
 
 /// Render a compact keycap footer line (`[u] Up  [d] Down ...`).
-pub fn keycap_line(pairs: &[(&str, &str)], theme: &Theme) -> Line<'static> {
+pub fn keycap_line(pairs: &[(&str, String)], theme: &Theme) -> Line<'static> {
     let mut spans = Vec::with_capacity(pairs.len() * 2 + 1);
     spans.push(Span::raw(" "));
     for (idx, (key, label)) in pairs.iter().enumerate() {
@@ -124,17 +120,6 @@ pub fn keycap_line(pairs: &[(&str, &str)], theme: &Theme) -> Line<'static> {
     Line::from(spans)
 }
 
-/// Center a modal rectangle inside `area`.
-pub fn centered(area: Rect, width: u16, height: u16) -> Rect {
-    let (w, h) = (width.min(area.width), height.min(area.height));
-    Rect::new(
-        area.x + (area.width - w) / 2,
-        area.y + (area.height - h) / 2,
-        w,
-        h,
-    )
-}
-
 /// Status dot symbol and style for a service state.
 pub fn state_dot(state: &str, theme: &Theme) -> (&'static str, Style) {
     match state {
@@ -153,130 +138,4 @@ pub fn health_style(health: &str, theme: &Theme) -> Style {
         "unhealthy" => Style::new().fg(theme.red).add_modifier(Modifier::BOLD),
         _ => Style::new().fg(theme.text_muted),
     }
-}
-
-/// Render the 3-line top Telemetry Bar.
-pub fn telemetry_bar(app: &App) -> Paragraph<'static> {
-    let t = &app.theme;
-    let running = app.rows.iter().filter(|r| r.running_count > 0).count();
-    let total = app.rows.len();
-    let healthy = app.rows.iter().filter(|r| r.health == "healthy").count();
-    let unhealthy = app.rows.iter().filter(|r| r.health == "unhealthy").count();
-    let (cpu_pct, mem_used) = app.total_usage();
-    let cpu_norm = app
-        .capacity
-        .filter(|c| c.ncpu > 0)
-        .map(|c| cpu_pct / f64::from(c.ncpu))
-        .unwrap_or(cpu_pct);
-    let (ram_label, ram_pct) = match app.capacity.filter(|c| c.mem_total_bytes > 0) {
-        Some(cap) => (
-            format!(
-                "{}/{}",
-                format_bytes(mem_used),
-                format_bytes(cap.mem_total_bytes)
-            ),
-            (mem_used as f64 / cap.mem_total_bytes as f64) * 100.0,
-        ),
-        None => (format_bytes(mem_used), 0.0),
-    };
-    let disk = app
-        .disk_usage
-        .map(|d| {
-            format!(
-                "{} ({} free)",
-                format_bytes(d.total_bytes),
-                format_bytes(d.reclaimable_bytes)
-            )
-        })
-        .unwrap_or_else(|| "—".into());
-    let domain = if app.domain.is_empty() {
-        "sandbox.localhost"
-    } else {
-        &app.domain
-    };
-    let title = Line::from(vec![
-        Span::styled(
-            " Docker Shared Services ",
-            Style::new().fg(t.border_focus).add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(format!("· {domain} "), Style::new().fg(t.text_muted)),
-    ]);
-    let err_span = if unhealthy > 0 {
-        format!(" · {unhealthy} err")
-    } else {
-        String::new()
-    };
-    let line = Line::from(vec![
-        Span::styled(
-            format!(" {running}/{total} up"),
-            Style::new().fg(t.green).add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(format!(" · {healthy} ok"), Style::new().fg(t.text_muted)),
-        Span::styled(
-            err_span,
-            Style::new().fg(t.red).add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(" │ CPU ", Style::new().fg(t.text_muted)),
-        Span::styled(
-            format!("{cpu_pct:4.1}% "),
-            Style::new().fg(threshold_color(cpu_norm, t)),
-        ),
-        Span::styled(
-            sparkline(&app.cpu_history, 10),
-            Style::new().fg(t.border_focus),
-        ),
-        Span::styled(" │ RAM ", Style::new().fg(t.text_muted)),
-        Span::styled(
-            format!("{ram_label} "),
-            Style::new().fg(threshold_color(ram_pct, t)),
-        ),
-        Span::styled(
-            gauge_bar(ram_pct, 8),
-            Style::new().fg(threshold_color(ram_pct, t)),
-        ),
-        Span::styled(format!(" │ Disk {disk}"), Style::new().fg(t.text_muted)),
-    ]);
-    Paragraph::new(line).block(rounded_block(title, true, t))
-}
-
-/// Render an active modal (`Help`, `Confirm`, or `Presets`).
-pub fn render_modal(frame: &mut Frame, modal: &Modal, help: &str, theme: &Theme) {
-    let (title, body, hint) = match modal {
-        Modal::Help => ("Help".to_string(), help.to_string(), "Esc closes"),
-        Modal::Confirm { title, body, .. } => {
-            (title.clone(), body.clone(), "y confirms · n or Esc cancels")
-        }
-        Modal::Presets { selected } => {
-            let body = PRESETS
-                .iter()
-                .enumerate()
-                .map(|(i, p)| {
-                    let mark = if i == *selected { "▸" } else { " " };
-                    let count = available_services(p).len();
-                    format!("{mark} {:<14} ({count} svcs)  {}", p.name, p.summary)
-                })
-                .collect::<Vec<_>>()
-                .join("\n");
-            (
-                "Stack Presets".into(),
-                body,
-                "↑/↓ move · Enter applies · Esc closes",
-            )
-        }
-    };
-    let lines = body.lines().count() as u16 + 4;
-    let width = body
-        .lines()
-        .map(|l| l.chars().count() as u16)
-        .max()
-        .unwrap_or(0)
-        .max(40)
-        + 4;
-    let area = centered(frame.area(), width, lines);
-    frame.render_widget(Clear, area);
-    let block = rounded_block(format!(" {title} "), true, theme).title_bottom(format!(" {hint} "));
-    frame.render_widget(
-        Paragraph::new(body).wrap(Wrap { trim: false }).block(block),
-        area,
-    );
 }
