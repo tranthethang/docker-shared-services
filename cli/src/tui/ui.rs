@@ -1,14 +1,15 @@
 //! Drawing. Reads `App` and never changes it.
 
 use super::app::App;
+use super::details::detail_lines;
+use super::modal::render_modal;
+use super::telemetry::telemetry_bar;
 use super::theme::Theme;
 use super::tree::services_table;
-use super::widgets::{
-    format_bytes, health_style, keycap_line, render_modal, rounded_block, state_dot, telemetry_bar,
-};
+use super::widgets::{keycap_line, rounded_block};
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
-use ratatui::style::{Modifier, Style};
-use ratatui::text::{Line, Span};
+use ratatui::style::Style;
+use ratatui::text::Line;
 use ratatui::widgets::{Paragraph, TableState, Wrap};
 use ratatui::Frame;
 
@@ -30,84 +31,6 @@ Keyboard controls
   a / c        Select all / clear the manage selection
   m            Apply the manage plan (asks first)
   ? / q        This help / Quit";
-
-fn detail_lines(app: &App) -> Vec<Line<'static>> {
-    let t = &app.theme;
-    if app.log_target.is_some() {
-        return app.logs.iter().map(|l| Line::raw(l.clone())).collect();
-    }
-    let Some(row) = app.selected_row() else {
-        let msg = if app.error.is_empty() {
-            "Select a service or group."
-        } else {
-            app.error.as_str()
-        };
-        return vec![Line::styled(msg.to_string(), Style::new().fg(t.text_muted))];
-    };
-    let mut lines = Vec::new();
-    if let Some(entry) = app.catalog.get(&row.name) {
-        lines.push(Line::from(vec![
-            Span::styled(
-                format!("[{}] ", entry.category),
-                Style::new().fg(t.border_focus).add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(entry.description.clone(), Style::new().fg(t.text_primary)),
-        ]));
-        for url in &entry.web_ui {
-            lines.push(Line::from(vec![
-                Span::styled("Web UI: ", Style::new().fg(t.text_muted)),
-                Span::styled(url.clone(), Style::new().fg(t.green)),
-            ]));
-        }
-    }
-    if let Some(reason) = app.locked.get(&row.name) {
-        lines.push(Line::styled(
-            format!("Label only: {reason}"),
-            Style::new().fg(t.amber),
-        ));
-    }
-    lines.push(Line::from(vec![
-        Span::styled("State: ", Style::new().fg(t.text_muted)),
-        Span::styled(row.state, state_dot(row.state, t).1),
-        Span::styled("  Health: ", Style::new().fg(t.text_muted)),
-        Span::styled(row.health, health_style(row.health, t)),
-        Span::styled(
-            format!(
-                "  Containers: {}/{}",
-                row.running_count, row.container_count
-            ),
-            Style::new().fg(t.text_muted),
-        ),
-    ]));
-    if row.containers.is_empty() {
-        lines.push(Line::styled(
-            "(no containers — stack absent)",
-            Style::new().fg(t.text_muted),
-        ));
-    } else {
-        lines.push(Line::styled(
-            "Container                 CPU    MEM     Image",
-            Style::new().fg(t.text_muted).add_modifier(Modifier::BOLD),
-        ));
-        for c in &row.containers {
-            let (cpu, mem) = app
-                .stats
-                .get(&c.name)
-                .map(|s| {
-                    (
-                        format!("{:4.1}%", s.cpu_pct),
-                        format_bytes(s.mem_used_bytes),
-                    )
-                })
-                .unwrap_or_else(|| ("  —  ".into(), "—".into()));
-            lines.push(Line::raw(format!(
-                "{:<24} {:>5}  {:>6}  {}",
-                c.name, cpu, mem, c.image
-            )));
-        }
-    }
-    lines
-}
 
 /// Show the last lines that fit, so the newest output stays visible.
 fn tail(lines: Vec<Line<'static>>, height: u16) -> Vec<Line<'static>> {
@@ -211,66 +134,5 @@ pub fn draw(frame: &mut Frame, app: &App) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::super::app::Modal;
-    use super::*;
-    use ratatui::backend::TestBackend;
-    use ratatui::Terminal;
-
-    fn render(app: &App, width: u16, height: u16) -> String {
-        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-        terminal.draw(|f| draw(f, app)).unwrap();
-        terminal
-            .backend()
-            .buffer()
-            .content()
-            .iter()
-            .map(|c| c.symbol())
-            .collect()
-    }
-
-    #[test]
-    fn draws_the_empty_dashboard_without_a_terminal() {
-        for (w, h) in [(120, 36), (100, 24)] {
-            let text = render(&App::new(), w, h);
-            assert!(
-                text.contains("Docker Shared Services")
-                    && text.contains("Services")
-                    && text.contains("Operations")
-            );
-        }
-    }
-
-    #[test]
-    fn draws_telemetry_presets_and_zoom() {
-        let mut app = App::new();
-        app.on_msg(super::super::app::Msg::Capacity(
-            crate::docker::stats::DockerCapacity {
-                ncpu: 4,
-                mem_total_bytes: 8 * 1024 * 1024 * 1024,
-            },
-        ));
-        app.zoom_details = true;
-        let zoomed = render(&app, 120, 36);
-        assert!(zoomed.contains("8.0G") && !zoomed.contains("MEM / CPU"));
-        app.modal = Some(Modal::Presets { selected: 0 });
-        let modal_text = render(&app, 120, 36);
-        assert!(modal_text.contains("Stack Presets") && modal_text.contains("Core Infra"));
-    }
-
-    #[test]
-    fn help_modal_lists_the_keys() {
-        let mut app = App::new();
-        app.modal = Some(Modal::Help);
-        let text = render(&app, 100, 24);
-        assert!(text.contains("Keyboard controls") && text.contains("Apply the manage plan"));
-    }
-
-    #[test]
-    fn tail_keeps_the_newest_lines() {
-        let lines: Vec<Line> = (0..10).map(|i| Line::raw(i.to_string())).collect();
-        let kept = tail(lines, 5);
-        assert_eq!(kept.len(), 3);
-        assert_eq!(kept[2].to_string(), "9");
-    }
-}
+#[path = "ui_tests.rs"]
+mod tests;

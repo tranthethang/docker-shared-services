@@ -1,9 +1,14 @@
 //! ratatui dashboard: terminal setup, the event loop, and worker threads.
 
 pub mod app;
+mod cursor;
+mod details;
 mod keys;
+mod manage;
+mod modal;
 mod ops;
 pub mod presets;
+mod telemetry;
 pub mod theme;
 pub mod tree;
 mod ui;
