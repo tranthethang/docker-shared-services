@@ -112,7 +112,7 @@ fn lines(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Compose service names in a stack directory (`otel` -> grafana, loki, alloy).
+/// Compose service names in a stack directory (`otel` -> otel-collector, victorialogs).
 pub fn stack_services(runner: &dyn Runner, service: &str) -> Vec<String> {
     let Ok(args) = compose_with(service, &["config", "--services"]) else {
         return vec![service.into()];

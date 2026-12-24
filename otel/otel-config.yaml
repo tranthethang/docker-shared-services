@@ -1,11 +1,15 @@
-# Logs-first observability stack.
+# Central log pipeline.
 # - Apps send OTLP to this collector (4317 gRPC / 4318 HTTP).
-# - Logs are exported to Loki (OTLP HTTP).
-# - Traces and metrics are accepted then dropped (nop) until Tempo/Prometheus are added.
+# - Logs are exported to VictoriaLogs (OTLP HTTP).
+# - Traces and metrics are accepted then dropped (nop) until a backend is added.
 
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
+  basicauth/victorialogs:
+    client_auth:
+      username: "${env:VICTORIALOGS_USER}"
+      password: "${env:VICTORIALOGS_PASSWORD}"
 
 receivers:
   otlp:
@@ -16,10 +20,11 @@ receivers:
         endpoint: 0.0.0.0:4318
 
 processors:
+  # Percentages follow the container memory limit (128M: refuse data above about 96M).
   memory_limiter:
     check_interval: 1s
-    limit_mib: 400
-    spike_limit_mib: 100
+    limit_percentage: 75
+    spike_limit_percentage: 20
   batch:
     timeout: 5s
     send_batch_size: 1024
@@ -30,23 +35,27 @@ processors:
         action: upsert
 
 exporters:
-  otlphttp/loki:
-    endpoint: http://loki:3100/otlp
-    tls:
-      insecure: true
-  # Phase 2: replace nop with Tempo (traces) and Prometheus/remote_write (metrics).
+  otlphttp/victorialogs:
+    logs_endpoint: http://victorialogs:9428/insert/opentelemetry/v1/logs
+    auth:
+      authenticator: basicauth/victorialogs
+    headers:
+      # One stream per app. The default uses every resource attribute, and
+      # process.pid or host.name would start a new stream on each restart.
+      VL-Stream-Fields: service.name
+  # Replace nop with a real backend to store traces or metrics.
   nop:
 
 service:
   telemetry:
     logs:
       level: warn
-  extensions: [health_check]
+  extensions: [health_check, basicauth/victorialogs]
   pipelines:
     logs:
       receivers: [otlp]
       processors: [memory_limiter, resource, batch]
-      exporters: [otlphttp/loki]
+      exporters: [otlphttp/victorialogs]
     traces:
       receivers: [otlp]
       processors: [memory_limiter, batch]

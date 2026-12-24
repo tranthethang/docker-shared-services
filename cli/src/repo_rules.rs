@@ -16,7 +16,7 @@ const DATA_STORES: &[(&str, &[&str])] = &[
     ("memcached", &["memcached"]),
     ("mongodb", &["mongodb"]),
     ("mysql8", &["mysql8"]),
-    ("otel", &["loki"]),
+    ("otel", &["victorialogs"]),
     ("pgvector", &["pgvector"]),
     ("postgres", &["postgres"]),
     ("qdrant", &["qdrant"]),

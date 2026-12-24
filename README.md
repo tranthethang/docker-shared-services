@@ -40,7 +40,7 @@ The Traefik dashboard is at `https://traefik.sandbox.localhost/dashboard/` with 
 
 ## Shared password
 
-`make setup` writes **one** password into all service password fields (Postgres, Redis, MinIO, Grafana, …). Unique secrets (Garage, Woodpecker agent, Zitadel masterkey, oauth2-proxy cookie secret) stay separate.
+`make setup` writes **one** password into all service password fields (Postgres, Redis, MinIO, VictoriaLogs, …). Unique secrets (Garage, Woodpecker agent, Zitadel masterkey, oauth2-proxy cookie secret) stay separate.
 
 | Goal                   | Command                                                             |
 | ---------------------- | ------------------------------------------------------------------- |
@@ -97,7 +97,7 @@ DSS_THEME=ocean make console
 | CI / ops    | Jenkins, Concourse, Woodpecker, SonarQube, Portainer, Dockge, Dozzle                                |
 | Storage     | MinIO, Garage                                                                                       |
 | Dev tools   | Verdaccio npm registry                                                                              |
-| Edge / obs  | Caddy (proxy repo), Traefik, OTel (Collector + Loki + Alloy + Grafana )                             |
+| Edge / obs  | Caddy (proxy repo), Traefik, OTel (Collector + VictoriaLogs)                                         |
 
 Full catalog: [docs/services.md](docs/services.md).
 

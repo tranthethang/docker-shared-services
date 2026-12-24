@@ -35,7 +35,7 @@ When `SANDBOX_NAME` is set in the root `.env`, upstream DNS names are `${SANDBOX
 
 ## Extended profile
 
-The default stack mounts only `haproxy.cfg` (eleven rules). Optional rules for MinIO S3, Loki, OTLP, Temporal, Centrifugo, Gotenberg, LibreOffice UNO, Verdaccio, Gitea SSH, and the Jenkins agent live in `haproxy.extended.cfg`. See the [extended overlay section](../.agent-relay/brainstorms/20261105-host-bridge-haproxy/notes.md#extended-overlay-optional-not-shipped-as-default) in the brainstorm notes.
+The default stack mounts only `haproxy.cfg` (eleven rules). Optional rules for MinIO S3, VictoriaLogs, OTLP, Temporal, Centrifugo, Gotenberg, LibreOffice UNO, Verdaccio, Gitea SSH, and the Jenkins agent live in `haproxy.extended.cfg`. See the [extended overlay section](../.agent-relay/brainstorms/20261105-host-bridge-haproxy/notes.md#extended-overlay-optional-not-shipped-as-default) in the brainstorm notes.
 
 To enable the overlay without changing the default `make up service=host-bridge` path:
 

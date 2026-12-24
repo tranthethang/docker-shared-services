@@ -64,16 +64,14 @@ ______________________________________________________________________
 
 ### Observability & Management
 
-- **OTel Collector** - Default OTLP endpoint for apps (`4317` gRPC / `4318` HTTP); logs → Loki
-- **Grafana** - Log exploration UI (Loki datasource provisioned)
-- **Loki** - Log aggregation and storage
-- **Alloy** - Ships Docker container stdout to Loki via the Docker API
+- **OTel Collector** - Default OTLP endpoint for apps (`4317` gRPC / `4318` HTTP); logs → VictoriaLogs
+- **VictoriaLogs** - Log store with a built-in search UI
 - **Traefik** - Reverse proxy and load balancer
 - **host-bridge** - HAProxy TCP bridge for default `localhost` dev aliases (`cli/target/release/dss up --service host-bridge`); see [host-bridge/USAGE.md](../host-bridge/USAGE.md)
 - **Zitadel** - Central Identity Provider / OIDC & OAuth2 Server
 - **oauth2-proxy** - Opt-in Traefik authentication gateway (`auth.sandbox.localhost`) for any OIDC issuer
 - **Redis Insight** - Redis management UI
-- **Dozzle** - Live container log tail (complement to Loki history search)
+- **Dozzle** - Live container log tail (complement to VictoriaLogs history search)
 
 ______________________________________________________________________
 
@@ -108,9 +106,8 @@ Mac **TCP** aliases for the default profile (Postgres, Redis, Mailpit SMTP, and 
 | Mailpit            | `https://mailpit.sandbox.localhost`                                                                | -                                                                                                   |
 | Concourse          | `https://concourse.sandbox.localhost`                                                              | `admin` / `DSS_SHARED_PASSWORD`                                                                     |
 | Redis Insight      | `https://redisinsight.sandbox.localhost`                                                           | -                                                                                                   |
-| Grafana            | `https://grafana.sandbox.localhost`                                                                | `admin` / `DSS_SHARED_PASSWORD`                                                                     |
-| Loki               | `http://localhost:3100`                                                                            | -                                                                                                   |
-| OTel Collector     | `localhost:4317` (gRPC), `localhost:4318` (HTTP)                                                   | Set `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317`                                        |
+| VictoriaLogs       | `https://victorialogs.sandbox.localhost/select/vmui/`                                              | `admin` / `DSS_SHARED_PASSWORD`                                                                     |
+| OTel Collector     | `localhost:4317` (gRPC), `localhost:4318` (HTTP)                                                   | Set `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318`                                        |
 | LibreOffice Writer | `127.0.0.1:2002` (UNO socket); containers: `libreoffice-writer:2002`                               | -                                                                                                   |
 | Temporal UI        | `https://temporal.sandbox.localhost`                                                               | Opt-in OIDC authentication via `AUTH_*` (off by default)                                            |
 | Traefik            | `https://traefik.sandbox.localhost/dashboard/`                                                     | `admin` / `DSS_SHARED_PASSWORD`                                                                     |

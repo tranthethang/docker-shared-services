@@ -1,0 +1,16 @@
+{
+  "folders": [
+	{
+		"name": "docker-shared-services",
+		"path": "."
+	},
+	{
+		"name": "docker-shared-services-ui",
+		"path": "../docker-shared-services-ui"
+	},
+	{
+		"name": "docker-shared-services-proxy",
+		"path": "../docker-shared-services-proxy"
+	}
+]
+}

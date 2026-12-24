@@ -419,22 +419,18 @@
   },
   "otel": {
     "category": "Observability",
-    "description": "Logs pipeline: OTel Collector, Alloy, Loki, and Grafana.",
+    "description": "Central app logs: OTel Collector and VictoriaLogs.",
     "containers": [
       "otel-collector",
-      "grafana",
-      "loki",
-      "alloy",
-      "alloy-socket-proxy",
+      "victorialogs",
       "otel-collector-probe"
     ],
     "web_ui": [
-      "https://grafana.{domain}"
+      "https://victorialogs.{domain}/select/vmui/"
     ],
     "info": [
-      "Grafana - https://grafana.{domain} [otel stack]",
-      "Loki - http://localhost:3100 [otel stack]",
-      "OTel Collector - localhost:4317 (gRPC), localhost:4318 (HTTP) [otel stack]"
+      "OTel Collector - localhost:4317 (gRPC), localhost:4318 (HTTP) [otel stack]",
+      "VictoriaLogs - https://victorialogs.{domain}/select/vmui/ [otel stack]"
     ]
   },
   "pgvector": {
