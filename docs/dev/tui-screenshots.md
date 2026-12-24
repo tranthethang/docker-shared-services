@@ -15,7 +15,7 @@ brew install tmux charmbracelet/tap/freeze
 
 make build && \
 tmux new-session -d -s dss-shot -x 120 -y 36 "make console" && \
-sleep 2 && \
+sleep 3 && \
 tmux capture-pane -t dss-shot -e -p | \
   perl -pe 'our $fg; s/\e\[([0-9;]*)m/my $c=$1; $fg=$1 if $c =~ m{(?:^|;)(38;2;\d+;\d+;\d+)}; $fg="" if $c =~ m{^(?:0|39)?$}; $c eq "1" && $fg ? "\e[1;${fg}m" : "\e[${c}m"/ge' | \
   freeze -l ansi --window -b "#f2e5bc" -o assets/console.svg && \
