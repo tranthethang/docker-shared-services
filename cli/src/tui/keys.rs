@@ -1,6 +1,7 @@
 //! Key handling for the dashboard.
 
 use super::app::{App, Effect, Modal, OpKind, Plan};
+use super::modal::max_scroll;
 use super::presets;
 use super::tree::{self, TreeRow};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -55,7 +56,14 @@ impl App {
 
     pub(super) fn open(&mut self, modal: Modal) -> Vec<Effect> {
         self.modal = Some(modal);
+        self.modal_scroll = 0;
         vec![]
+    }
+
+    /// Scroll the open modal by `delta` lines, up to its last page.
+    pub(super) fn scroll_modal(&mut self, delta: isize) {
+        let last = self.modal.as_ref().map_or(0, |m| max_scroll(m, self.size));
+        self.modal_scroll = self.modal_scroll.saturating_add_signed(delta).min(last);
     }
 
     fn modal_key(&mut self, modal: Modal, key: KeyEvent) -> Vec<Effect> {
@@ -74,6 +82,14 @@ impl App {
             }
             (KeyCode::Esc | KeyCode::Char('q') | KeyCode::Enter, Modal::Help) => {
                 self.modal = None;
+                vec![]
+            }
+            (KeyCode::Down | KeyCode::Char('j'), Modal::Help | Modal::Confirm { .. }) => {
+                self.scroll_modal(1);
+                vec![]
+            }
+            (KeyCode::Up | KeyCode::Char('k'), Modal::Help | Modal::Confirm { .. }) => {
+                self.scroll_modal(-1);
                 vec![]
             }
             (code, Modal::Presets { selected }) => {

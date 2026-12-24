@@ -1,4 +1,4 @@
-//! Lines of the Details and Logs panel.
+//! Lines of the Details panel.
 
 use super::app::App;
 use super::widgets::{format_bytes, health_style, state_dot};
@@ -7,9 +7,6 @@ use ratatui::text::{Line, Span};
 
 pub fn detail_lines(app: &App) -> Vec<Line<'static>> {
     let t = &app.theme;
-    if app.log_target.is_some() {
-        return app.logs.iter().map(|l| Line::raw(l.clone())).collect();
-    }
     let Some(row) = app.selected_row() else {
         let msg = if app.error.is_empty() {
             "Select a service or group."

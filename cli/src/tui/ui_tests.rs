@@ -1,7 +1,9 @@
 //! Render tests for the dashboard.
 
 use super::*;
-use crate::tui::app::Modal;
+use crate::tui::app::tests::{code, key};
+use crate::tui::app::{Effect, Modal, Msg, Plan};
+use crossterm::event::KeyCode;
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
 
@@ -32,12 +34,10 @@ fn draws_the_empty_dashboard_without_a_terminal() {
 #[test]
 fn draws_telemetry_presets_and_zoom() {
     let mut app = App::new();
-    app.on_msg(crate::tui::app::Msg::Capacity(
-        crate::docker::stats::DockerCapacity {
-            ncpu: 4,
-            mem_total_bytes: 8 * 1024 * 1024 * 1024,
-        },
-    ));
+    app.on_msg(Msg::Capacity(crate::docker::stats::DockerCapacity {
+        ncpu: 4,
+        mem_total_bytes: 8 * 1024 * 1024 * 1024,
+    }));
     app.zoom_details = true;
     let zoomed = render(&app, 120, 36);
     assert!(zoomed.contains("8.0G") && !zoomed.contains("MEM / CPU"));
@@ -55,9 +55,49 @@ fn help_modal_lists_the_keys() {
 }
 
 #[test]
-fn tail_keeps_the_newest_lines() {
-    let lines: Vec<Line> = (0..10).map(|i| Line::raw(i.to_string())).collect();
-    let kept = tail(lines, 5);
-    assert_eq!(kept.len(), 3);
-    assert_eq!(kept[2].to_string(), "9");
+fn logs_and_operations_show_the_end_of_the_newest_line() {
+    let mut app = App::new();
+    app.log_target = Some("redis".into());
+    for i in 0..30 {
+        app.on_msg(Msg::Log(format!(
+            "log {i} {} logend{i}",
+            "word ".repeat(20)
+        )));
+        app.on_msg(Msg::Ops(format!("op {i} {} opend{i}", "word ".repeat(20))));
+    }
+    let text = render(&app, 80, 24);
+    assert!(text.contains("logend29") && text.contains("opend29"));
+}
+
+#[test]
+fn a_long_confirm_scrolls_to_the_last_service() {
+    let mut app = App::new();
+    app.resize(80, 24);
+    let names: Vec<String> = (0..40)
+        .map(|i| format!("long-service-name-that-wraps-a-lot-{i:02}-of-many"))
+        .collect();
+    let plan = Plan::Manage {
+        up: names.clone(),
+        down: vec![],
+    };
+    let confirm = Modal::Confirm {
+        title: "Apply".into(),
+        body: names.join(", "),
+        plan: plan.clone(),
+    };
+    app.open(confirm.clone());
+    let text = render(&app, 80, 24);
+    assert!(text.contains("lines 1-22 of 40") && !text.contains("lot-39-of"));
+    (0..99).for_each(|_| drop(app.on_key(key('j'))));
+    assert_eq!(app.modal_scroll, 18);
+    assert!(render(&app, 80, 24).contains("lot-39-of"));
+    app.on_key(key('k'));
+    assert_eq!(app.modal_scroll, 17);
+    assert_eq!(app.on_key(key('y')), [Effect::Run(plan)]);
+    for close in [key('n'), code(KeyCode::Esc)] {
+        app.open(confirm.clone());
+        assert_eq!(app.modal_scroll, 0);
+        app.on_key(key('j'));
+        assert!(app.on_key(close).is_empty() && app.modal.is_none());
+    }
 }

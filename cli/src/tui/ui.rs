@@ -4,13 +4,14 @@ use super::app::App;
 use super::details::detail_lines;
 use super::modal::render_modal;
 use super::telemetry::telemetry_bar;
+use super::text::{wrap_all, wrap_tail};
 use super::theme::Theme;
 use super::tree::services_table;
 use super::widgets::{keycap_line, rounded_block};
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::Style;
 use ratatui::text::Line;
-use ratatui::widgets::{Paragraph, TableState, Wrap};
+use ratatui::widgets::{Paragraph, TableState};
 use ratatui::Frame;
 
 pub const HELP: &str = "\
@@ -32,22 +33,18 @@ Keyboard controls
   m            Apply the manage plan (asks first)
   ? / q        This help / Quit";
 
-/// Show the last lines that fit, so the newest output stays visible.
-fn tail(lines: Vec<Line<'static>>, height: u16) -> Vec<Line<'static>> {
-    let keep = usize::from(height.saturating_sub(2));
-    let skip = lines.len().saturating_sub(keep);
-    lines.into_iter().skip(skip).collect()
+/// Render lines that already fit the inner width of `area`.
+fn panel(frame: &mut Frame, title: String, lines: Vec<Line<'static>>, area: Rect, theme: &Theme) {
+    let block = rounded_block(title, false, theme);
+    frame.render_widget(Paragraph::new(lines).block(block), area);
 }
 
-fn panel(
-    title: String,
-    lines: Vec<Line<'static>>,
-    area: Rect,
-    theme: &Theme,
-) -> Paragraph<'static> {
-    Paragraph::new(tail(lines, area.height))
-        .wrap(Wrap { trim: false })
-        .block(rounded_block(title, false, theme))
+/// Width and height inside the borders of `area`.
+fn inner(area: Rect) -> (usize, usize) {
+    (
+        usize::from(area.width.saturating_sub(2)),
+        usize::from(area.height.saturating_sub(2)),
+    )
 }
 
 pub fn draw(frame: &mut Frame, app: &App) {
@@ -99,9 +96,16 @@ pub fn draw(frame: &mut Frame, app: &App) {
         (None, Some(r)) => format!(" Details · {} ", r.name),
         (None, None) => " Details ".into(),
     };
-    frame.render_widget(panel(title, detail_lines(app), side[0], t), side[0]);
-    let ops = app.ops.iter().map(|l| Line::raw(l.clone())).collect();
-    frame.render_widget(panel(" Operations ".into(), ops, side[1], t), side[1]);
+    let (width, height) = inner(side[0]);
+    let lines = if app.log_target.is_some() {
+        wrap_tail(app.logs.iter(), width, height)
+    } else {
+        wrap_all(&detail_lines(app), width)
+    };
+    panel(frame, title, lines, side[0], t);
+    let (width, height) = inner(side[1]);
+    let ops = wrap_tail(app.ops.iter(), width, height);
+    panel(frame, " Operations ".into(), ops, side[1], t);
     let busy = if app.busy { " ⏳" } else { "" };
     frame.render_widget(
         Paragraph::new(format!(" {}{busy}", app.status)).style(Style::new().fg(t.text_muted)),
@@ -129,7 +133,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
         outer[4],
     );
     if let Some(m) = &app.modal {
-        render_modal(frame, m, HELP, t);
+        render_modal(frame, app, m);
     }
 }
 

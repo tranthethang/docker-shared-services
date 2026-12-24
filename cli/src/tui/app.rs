@@ -96,6 +96,10 @@ pub struct App {
     pub collapsed: BTreeSet<String>,
     pub active_only: bool,
     pub zoom_details: bool,
+    /// Terminal width and height. The event loop sets it.
+    pub size: (u16, u16),
+    /// First visible line of a modal that is higher than the screen.
+    pub modal_scroll: usize,
 }
 
 impl App {
@@ -105,8 +109,14 @@ impl App {
             catalog: catalog::load_catalog(),
             domain: catalog::root_domain(Path::new(ROOT_ENV_FILE)),
             theme: Theme::from_env(),
+            size: (80, 24),
             ..Self::default()
         }
+    }
+
+    pub fn resize(&mut self, width: u16, height: u16) {
+        self.size = (width, height);
+        self.scroll_modal(0);
     }
 
     pub fn tree_rows(&self) -> Vec<TreeRow> {
