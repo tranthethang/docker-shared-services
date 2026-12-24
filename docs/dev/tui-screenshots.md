@@ -15,12 +15,16 @@ brew install tmux charmbracelet/tap/freeze
 
 make build && \
 tmux new-session -d -s dss-shot -x 120 -y 36 "make console" && \
-sleep 2 && \
-tmux capture-pane -t dss-shot -e -p | freeze -l ansi --window -b "#f2e5bc" -o assets/console.svg && \
+sleep 3 && \
+tmux capture-pane -t dss-shot -e -p | \
+  perl -pe 'our $fg; s/\e\[([0-9;]*)m/my $c=$1; $fg=$1 if $c =~ m{(?:^|;)(38;2;\d+;\d+;\d+)}; $fg="" if $c =~ m{^(?:0|39)?$}; $c eq "1" && $fg ? "\e[1;${fg}m" : "\e[${c}m"/ge' | \
+  freeze -l ansi --window -b "#f2e5bc" -o assets/console.svg && \
 tmux kill-session -t dss-shot
 ```
 
 Notes:
+
+- **Bold text color in `freeze`:** `freeze` drops the current foreground color when it sees a lone bold sequence (`\e[1m`), which makes bold text in the selected row render pale. The `perl` filter repeats the active 24-bit foreground color (`38;2;...`) alongside `\e[1m` so `freeze` preserves contrast.
 
 - **Background color (`-b`):** `freeze` defaults to a dark `#171717` canvas and only emits background `<rect>` elements on certain color transitions. Passing `-b "#f2e5bc"` (the default `gruvbox-light-soft` `surface_base` in `cli/src/tui/theme.rs`) prevents dark blotches on empty cells and trailing spaces.
 - **Other themes (`DSS_THEME`):** Match `-b` to the theme's `surface_base` in `cli/src/tui/theme.rs`:

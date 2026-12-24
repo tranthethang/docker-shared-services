@@ -69,17 +69,8 @@ pub fn handle_key(app: &mut App, selected: usize, code: KeyCode) {
         }
         KeyCode::Enter => {
             if let Some(preset) = PRESETS.get(selected) {
-                app.manage = available_services(preset)
-                    .into_iter()
-                    .filter(|s| !app.locked.contains_key(*s))
-                    .map(str::to_string)
-                    .collect();
-                app.manage_dirty = true;
-                app.status = format!(
-                    "Preset {} selected ({} services)",
-                    preset.name,
-                    app.manage.len()
-                );
+                app.mark_preset(&available_services(preset).into_iter().collect());
+                app.status = format!("Preset {}: {}", preset.name, app.status);
             }
             app.modal = None;
         }
