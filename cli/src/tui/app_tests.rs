@@ -49,11 +49,7 @@ pub(in crate::tui) fn loaded() -> App {
 }
 
 pub(in crate::tui) fn select_service(app: &mut App, name: &str) {
-    app.selected = app
-        .tree_rows()
-        .iter()
-        .position(|t| matches!(t, TreeRow::Service { index } if app.rows[*index].name == name))
-        .unwrap();
+    assert!(app.select_id(&RowId::Service(name.into())));
 }
 
 #[test]

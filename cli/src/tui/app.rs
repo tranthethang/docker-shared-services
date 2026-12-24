@@ -4,6 +4,7 @@ use crate::catalog::{self, Catalog};
 use crate::docker::state::{ContainerInfo, ServiceStatus};
 use crate::docker::stats::{ContainerStat, DiskUsage, DockerCapacity};
 use crate::stack::ROOT_ENV_FILE;
+use crate::tui::cursor::RowId;
 use crate::tui::theme::Theme;
 use crate::tui::tree::{build_tree, TreeRow};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -72,7 +73,11 @@ pub struct App {
     pub locked: BTreeMap<String, String>,
     pub filter: String,
     pub filter_mode: bool,
+    /// Index of the selected row. `cursor.rs` derives it from `selected_id`.
     pub selected: usize,
+    pub(super) selected_id: Option<RowId>,
+    /// The app moved the selection, so `s` and `r` wait for a movement key.
+    pub(super) must_move: bool,
     pub manage: BTreeSet<String>,
     pub(super) manage_dirty: bool,
     pub(super) manage_ready: bool,

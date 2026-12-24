@@ -1,6 +1,7 @@
 //! Category-grouped and A-Z sorted service tree for the TUI Services table.
 
 use super::app::App;
+use super::cursor::RowId;
 use super::widgets::{format_bytes, health_style, rounded_block, state_dot};
 use crate::catalog::{Catalog, CATEGORIES};
 use crate::docker::state::ServiceStatus;
@@ -100,21 +101,18 @@ pub fn build_tree(
     out
 }
 
-/// Collapse or expand a category group and keep selection on the group when collapsing.
+/// Collapse or expand a category group. When that hides the selected service, select its group.
 pub fn fold_category(app: &mut App, category: &'static str, collapse: bool) {
     if collapse {
         app.collapsed.insert(category.to_string());
-        if let Some(i) = app
-            .tree_rows()
-            .iter()
-            .position(|t| matches!(t, TreeRow::Group { category: c, .. } if *c == category))
-        {
-            app.selected = i;
+        if app.selected_id.clone().is_some_and(|id| app.select_id(&id)) {
+            return;
         }
+        app.select_id(&RowId::Group(category));
     } else {
         app.collapsed.remove(category);
+        app.follow_selection();
     }
-    app.clamp();
 }
 
 /// Collapse or expand the group containing the currently selected row.

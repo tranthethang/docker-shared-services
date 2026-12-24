@@ -25,13 +25,15 @@ impl App {
                 self.filter_mode = true;
                 vec![]
             }
-            KeyCode::Char('j') | KeyCode::Down => self.step(1),
-            KeyCode::Char('k') | KeyCode::Up => self.step(-1),
+            KeyCode::Char('j') | KeyCode::Down => self.step(true),
+            KeyCode::Char('k') | KeyCode::Up => self.step(false),
             KeyCode::Left => {
+                self.must_move = false;
                 tree::set_group_collapsed(self, true);
                 vec![]
             }
             KeyCode::Right => {
+                self.must_move = false;
                 tree::set_group_collapsed(self, false);
                 vec![]
             }
@@ -109,13 +111,7 @@ impl App {
             KeyCode::Char(c) => self.filter.push(c),
             _ => {}
         }
-        self.clamp();
-    }
-
-    fn step(&mut self, delta: isize) -> Vec<Effect> {
-        let last = self.tree_rows().len().saturating_sub(1);
-        self.selected = self.selected.saturating_add_signed(delta).min(last);
-        vec![]
+        self.follow_selection();
     }
 
     fn on_enter(&mut self) -> Vec<Effect> {
@@ -146,13 +142,13 @@ impl App {
 
     fn toggle_active_only(&mut self) -> Vec<Effect> {
         self.active_only = !self.active_only;
-        self.clamp();
         self.status = if self.active_only {
             "Showing active services only"
         } else {
             "Showing all services"
         }
         .into();
+        self.follow_selection();
         vec![]
     }
 
@@ -201,6 +197,10 @@ impl App {
         };
         if self.busy {
             self.status = "Busy — wait for the current operation".into();
+            return vec![];
+        }
+        if self.must_move && matches!(kind, OpKind::Stop | OpKind::Restart) {
+            self.status = self.moved_message();
             return vec![];
         }
         if matches!(kind, OpKind::Up | OpKind::Restart) {
