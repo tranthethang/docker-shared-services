@@ -57,6 +57,10 @@ pub fn telemetry_bar(app: &App) -> Paragraph<'static> {
     } else {
         String::new()
     };
+    let pending = match app.pending_totals() {
+        totals if totals.is_empty() => totals,
+        totals => format!(" · {totals}"),
+    };
     let line = Line::from(vec![
         Span::styled(
             format!(" {running}/{total} up"),
@@ -66,6 +70,10 @@ pub fn telemetry_bar(app: &App) -> Paragraph<'static> {
         Span::styled(
             unhealthy_span,
             Style::new().fg(t.red).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            pending,
+            Style::new().fg(t.amber).add_modifier(Modifier::BOLD),
         ),
         Span::styled(" │ CPU ", Style::new().fg(t.text_muted)),
         Span::styled(

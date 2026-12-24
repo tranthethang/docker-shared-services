@@ -1,7 +1,7 @@
 //! Render tests for the dashboard.
 
 use super::*;
-use crate::tui::app::tests::{code, key, loaded, row};
+use crate::tui::app::tests::{code, key, loaded, row, select_service};
 use crate::tui::app::{Effect, Modal, Msg, Plan};
 use crossterm::event::KeyCode;
 use ratatui::backend::TestBackend;
@@ -113,4 +113,21 @@ fn the_header_counts_only_running_unhealthy_services() {
     assert!(!render(&app, 120, 36).contains("unhealthy"));
     app.rows[1].health = "unhealthy";
     assert!(render(&app, 120, 36).contains("· 1 unhealthy"));
+}
+
+#[test]
+fn the_list_header_and_modal_show_the_pending_changes() {
+    let mut app = loaded();
+    assert!(!render(&app, 120, 36).contains("will "));
+    for name in ["postgres", "redis"] {
+        select_service(&mut app, name);
+        app.on_key(key(' '));
+    }
+    let text = render(&app, 120, 36);
+    assert!(text.contains("-●") && text.contains("will remove"));
+    assert!(text.contains("+○") && text.contains("will start"));
+    assert!(text.contains("—○") && !text.contains('✓'));
+    assert!(text.contains("· 1 to start, 1 to remove"));
+    app.on_key(key('m'));
+    assert!(render(&app, 120, 36).contains("Start 1, remove 1"));
 }

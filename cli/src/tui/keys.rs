@@ -48,10 +48,10 @@ impl App {
             KeyCode::Char('d') => self.single(OpKind::Down),
             KeyCode::Char('s') => self.single(OpKind::Stop),
             KeyCode::Char('r') => self.single(OpKind::Restart),
-            KeyCode::Char(' ') => self.toggle_manage(),
-            KeyCode::Char('a') => self.select_all(),
-            KeyCode::Char('c') => self.clear_manage(),
-            KeyCode::Char('m') => self.manage_plan(),
+            KeyCode::Char(' ') => self.toggle_mark(),
+            KeyCode::Char('a') => self.mark_visible(),
+            KeyCode::Char('c') => self.clear_marks(),
+            KeyCode::Char('m') => self.review_changes(),
             _ => vec![],
         }
     }
@@ -211,9 +211,9 @@ impl App {
         }
         let plan = Plan::Single(name.clone(), kind);
         if kind == OpKind::Down {
-            let body = format!("Stop and remove the containers of {name}?");
+            let body = format!("Remove the containers of {name}? The volumes stay.");
             return self.open(Modal::Confirm {
-                title: format!("Down {name}"),
+                title: format!("Remove {name}"),
                 body,
                 plan,
             });

@@ -44,7 +44,7 @@ fn content(modal: &Modal) -> (String, String, &'static str) {
             (
                 "Stack Presets".into(),
                 body,
-                "↑/↓ move · Enter applies · Esc closes",
+                "↑/↓ move · Enter marks changes · Esc closes",
             )
         }
     }

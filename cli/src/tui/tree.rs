@@ -2,11 +2,13 @@
 
 use super::app::App;
 use super::cursor::RowId;
+use super::manage::Change;
 use super::widgets::{format_bytes, health_style, rounded_block, state_dot};
 use crate::catalog::{Catalog, CATEGORIES};
 use crate::docker::state::ServiceStatus;
 use ratatui::layout::Constraint;
 use ratatui::style::{Modifier, Style};
+use ratatui::text::{Line, Span};
 use ratatui::widgets::{Cell, Row, Table};
 use std::collections::BTreeSet;
 
@@ -174,12 +176,15 @@ pub fn services_table(app: &App) -> Table<'static> {
                 let r = &app.rows[index];
                 let locked = app.locked.contains_key(&r.name);
                 let (dot, dot_style) = state_dot(r.state, t);
-                let mark = if locked {
-                    "—"
-                } else if app.manage.contains(&r.name) {
-                    "✓"
-                } else {
-                    " "
+                let green = Style::new().fg(t.green).add_modifier(Modifier::BOLD);
+                let red = Style::new().fg(t.red).add_modifier(Modifier::BOLD);
+                let (mark, mark_style, health, health_look) = match app.pending.get(&r.name) {
+                    Some(Change::Start) => ("+", green, "will start", green),
+                    Some(Change::Remove) => ("-", red, "will remove", red),
+                    None => {
+                        let mark = if locked { "—" } else { " " };
+                        (mark, dot_style, r.health, health_style(r.health, t))
+                    }
                 };
                 let name_style =
                     Style::new().fg(if locked { t.text_muted } else { t.text_primary });
@@ -195,9 +200,12 @@ pub fn services_table(app: &App) -> Table<'static> {
                     Style::new().fg(t.text_muted)
                 };
                 Row::new(vec![
-                    Cell::from(format!("{mark}{dot}")).style(dot_style),
+                    Cell::from(Line::from(vec![
+                        Span::styled(mark, mark_style),
+                        Span::styled(dot, dot_style),
+                    ])),
                     Cell::from(format!("  {}", r.name)).style(name_style),
-                    Cell::from(r.health).style(health_style(r.health, t)),
+                    Cell::from(health).style(health_look),
                     Cell::from(usage).style(usage_style),
                 ])
             }
@@ -206,7 +214,7 @@ pub fn services_table(app: &App) -> Table<'static> {
     let widths = [
         Constraint::Length(3),
         Constraint::Min(18),
-        Constraint::Length(10),
+        Constraint::Length(11),
         Constraint::Length(12),
     ];
     Table::new(rows, widths)

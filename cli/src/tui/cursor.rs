@@ -136,15 +136,7 @@ impl App {
                 self.error.clear();
                 self.rows = rows;
                 self.locked = locked;
-                if !self.manage_ready || !self.manage_dirty {
-                    self.manage = self
-                        .rows
-                        .iter()
-                        .filter(|r| r.running_count > 0 && !self.locked.contains_key(&r.name))
-                        .map(|r| r.name.clone())
-                        .collect();
-                    self.manage_ready = true;
-                }
+                self.drop_done_changes();
                 if !self.busy && self.log_target.is_none() {
                     self.status = format!("Loaded {} services", self.rows.len());
                 }

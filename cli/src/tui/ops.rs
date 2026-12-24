@@ -142,8 +142,8 @@ fn single(runner: &dyn Runner, service: &str, kind: OpKind, say: &dyn Fn(&str)) 
         }
         OpKind::Down => (
             compose(runner, service, &["down"], say),
-            "down",
-            "bring down",
+            "removed",
+            "remove",
         ),
         OpKind::Stop => (compose(runner, service, &["stop"], say), "stopped", "stop"),
         OpKind::Restart => (
@@ -165,7 +165,7 @@ fn single(runner: &dyn Runner, service: &str, kind: OpKind, say: &dyn Fn(&str)) 
 fn manage(runner: &dyn Runner, up: &[String], down: &[String], say: &dyn Fn(&str)) -> OpResult {
     let mut failed: Vec<String> = Vec::new();
     for service in down {
-        say(&format!("Stopping and removing {service}…"));
+        say(&format!("Removing {service}…"));
         if !compose(runner, service, &["down"], say) {
             failed.push(service.clone());
         }

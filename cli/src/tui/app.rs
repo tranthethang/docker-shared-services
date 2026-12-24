@@ -5,6 +5,7 @@ use crate::docker::state::{ContainerInfo, ServiceStatus};
 use crate::docker::stats::{ContainerStat, DiskUsage, DockerCapacity};
 use crate::stack::ROOT_ENV_FILE;
 use crate::tui::cursor::RowId;
+use crate::tui::manage::Change;
 use crate::tui::theme::Theme;
 use crate::tui::tree::{build_tree, TreeRow};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -78,9 +79,8 @@ pub struct App {
     pub(super) selected_id: Option<RowId>,
     /// The app moved the selection, so `s` and `r` wait for a movement key.
     pub(super) must_move: bool,
-    pub manage: BTreeSet<String>,
-    pub(super) manage_dirty: bool,
-    pub(super) manage_ready: bool,
+    /// Marked changes by service name. `m` runs them.
+    pub pending: BTreeMap<String, Change>,
     pub busy: bool,
     pub(super) refreshing: bool,
     pub(super) refresh_again: bool,
@@ -211,7 +211,6 @@ impl App {
                 self.busy = false;
                 self.status = message.clone();
                 self.push_ops(format!("{} {message}", if ok { "✅" } else { "❌" }));
-                self.manage_dirty = false;
                 self.request_refresh()
             }
             Msg::Log(line) => {

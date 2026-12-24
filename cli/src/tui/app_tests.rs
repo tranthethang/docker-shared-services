@@ -151,7 +151,7 @@ fn down_and_label_only_rules() {
     app.busy = false;
     assert!(app.on_key(key('u')).is_empty() && app.status.contains("label only"));
     assert!(app.on_key(key('r')).is_empty());
-    assert!(app.on_key(key(' ')).is_empty() && !app.manage.contains("oauth2-proxy"));
+    assert!(app.on_key(key(' ')).is_empty() && app.pending.is_empty());
 }
 
 #[test]
@@ -210,5 +210,5 @@ fn active_zoom_open_and_presets_shortcuts() {
     app.on_key(key('p'));
     assert_eq!(app.modal, Some(Modal::Presets { selected: 0 }));
     app.on_key(code(KeyCode::Enter));
-    assert!(app.modal.is_none() && app.manage.contains("postgres") && app.manage_dirty);
+    assert!(app.modal.is_none() && !app.pending.is_empty());
 }
