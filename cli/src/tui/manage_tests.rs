@@ -111,6 +111,19 @@ fn a_preset_marks_its_exact_set() {
 }
 
 #[test]
+fn a_preset_keeps_a_running_backend_that_it_needs() {
+    let mut app = loaded();
+    // AI Dev holds litellm, which needs postgres. Nothing in it needs redis.
+    let rows = ["traefik", "postgres", "litellm", "redis"];
+    refresh(&mut app, rows.map(|s| row(s, 1, 1)).to_vec());
+    app.on_key(key('p'));
+    app.on_key(key('j'));
+    app.on_key(code(KeyCode::Enter));
+    let want = BTreeMap::from([("redis".to_string(), Change::Remove)]);
+    assert_eq!(app.pending, want);
+}
+
+#[test]
 fn a_refresh_drops_done_changes_and_keeps_failed_ones() {
     let mut app = loaded();
     for name in ["redis", "hindsight", "postgres"] {

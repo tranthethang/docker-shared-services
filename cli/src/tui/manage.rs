@@ -2,7 +2,7 @@
 
 use super::app::{App, Effect, Modal, Plan};
 use crate::docker::state::ServiceStatus;
-use crate::docker::{shutdown_queue, startup_queue};
+use crate::docker::{dependency_queue, shutdown_queue, startup_queue};
 use std::collections::BTreeSet;
 
 /// One marked change that `m` has not run yet.
@@ -108,8 +108,13 @@ impl App {
         vec![]
     }
 
-    /// Mark the changes that lead to exactly `wanted`: start the missing, remove the extra.
-    pub(super) fn mark_exact_set(&mut self, wanted: &BTreeSet<&str>) {
+    /// Mark the changes that lead to `wanted`: start the missing, remove the extra.
+    /// A running backend that a wanted service needs is not extra.
+    pub(super) fn mark_preset(&mut self, wanted: &BTreeSet<&str>) {
+        let needed: BTreeSet<String> = wanted
+            .iter()
+            .flat_map(|s| dependency_queue(s, None))
+            .collect();
         self.pending = self
             .rows
             .iter()
@@ -117,7 +122,7 @@ impl App {
             .filter_map(|r| {
                 let change = match (wanted.contains(r.name.as_str()), r.running_count > 0) {
                     (true, false) => Change::Start,
-                    (false, true) => Change::Remove,
+                    (false, true) if !needed.contains(&r.name) => Change::Remove,
                     _ => return None,
                 };
                 Some((r.name.clone(), change))

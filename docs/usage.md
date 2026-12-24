@@ -81,7 +81,7 @@ Marked changes:
 - Nothing runs until you press `m` and confirm with `y`. The list shows `+` with "will start" and `-` with "will remove". The header shows the totals.
 - `m` starts the services marked `+` and removes the containers of the services marked `-`. It keeps their volumes. Services without a mark stay as they are.
 - `a` marks only the rows that you can see, so filter first to mark a few services.
-- A preset replaces all marks. It marks its missing services with `+` and every other running service with `-`.
+- A preset replaces all marks. It marks its missing services with `+` and every other running service with `-`. It leaves a running backend alone when a service of the preset needs it, such as `postgres` for `litellm`.
 - A mark disappears when the change is done. After a failure the mark stays, so you can press `m` again.
 
 Notes:

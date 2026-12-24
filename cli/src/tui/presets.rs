@@ -69,7 +69,7 @@ pub fn handle_key(app: &mut App, selected: usize, code: KeyCode) {
         }
         KeyCode::Enter => {
             if let Some(preset) = PRESETS.get(selected) {
-                app.mark_exact_set(&available_services(preset).into_iter().collect());
+                app.mark_preset(&available_services(preset).into_iter().collect());
                 app.status = format!("Preset {}: {}", preset.name, app.status);
             }
             app.modal = None;
