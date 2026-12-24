@@ -1,9 +1,9 @@
 //! Modal boxes: Help, Confirm, and Presets.
 
 use super::app::{App, Modal};
+use super::footer::HELP;
 use super::presets::{available_services, PRESETS};
 use super::text::wrap_all;
-use super::ui::HELP;
 use super::widgets::rounded_block;
 use ratatui::layout::Rect;
 use ratatui::text::Line;

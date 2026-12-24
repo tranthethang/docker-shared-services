@@ -99,7 +99,7 @@ pub fn rounded_block<'a>(title: impl Into<Line<'a>>, focused: bool, theme: &Them
 }
 
 /// Render a compact keycap footer line (`[u] Up  [d] Down ...`).
-pub fn keycap_line(pairs: &[(&str, &str)], theme: &Theme) -> Line<'static> {
+pub fn keycap_line(pairs: &[(&str, String)], theme: &Theme) -> Line<'static> {
     let mut spans = Vec::with_capacity(pairs.len() * 2 + 1);
     spans.push(Span::raw(" "));
     for (idx, (key, label)) in pairs.iter().enumerate() {

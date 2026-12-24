@@ -1,37 +1,22 @@
 //! Drawing. Reads `App` and never changes it.
 
-use super::app::App;
+use super::app::{is_wide, App};
 use super::details::detail_lines;
+use super::footer::footer_line;
 use super::modal::render_modal;
 use super::telemetry::telemetry_bar;
 use super::text::{wrap_all, wrap_line, wrap_tail};
 use super::theme::Theme;
 use super::tree::{services_table, TreeRow};
-use super::widgets::{keycap_line, rounded_block};
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use super::widgets::rounded_block;
+use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::Style;
 use ratatui::text::Line;
 use ratatui::widgets::{Paragraph, TableState};
 use ratatui::Frame;
 
-pub const HELP: &str = "\
-Keyboard controls
-
-  ↑/↓ or j/k   Move selection
-  ←/→ or Enter Fold / unfold category group
-  /            Filter (Enter or Esc returns to the list)
-  f            Toggle active services only
-  z            Zoom Details / Logs panel
-  o            Open Web UI URL in browser
-  p            Stack Presets picker
-  Enter        Show details and stop following logs
-  l            Follow live logs, or stop following
-  u / d / s / r Up / Down / Stop / Restart selected service
-  R            Refresh status (also automatic on Docker events)
-  Space        Toggle the row in the manage selection
-  a / c        Select all / clear the manage selection
-  m            Apply the manage plan (asks first)
-  ? / q        This help / Quit";
+/// The longest service name, "will remove", and the usage fit in this width.
+const MIN_LIST_WIDTH: u16 = 53;
 
 /// Render lines that already fit the inner width of `area`.
 fn panel(frame: &mut Frame, title: String, lines: Vec<Line<'static>>, area: Rect, theme: &Theme) {
@@ -89,6 +74,48 @@ fn render_services(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_stateful_widget(services_table(app, selected).block(block), area, &mut state);
 }
 
+fn render_details(frame: &mut Frame, app: &App, area: Rect) {
+    let title = match (&app.log_target, app.selected_tree_row()) {
+        (Some(target), _) => format!(" Logs · {target} "),
+        (None, Some(TreeRow::Service { index })) => format!(" Details · {} ", app.rows[index].name),
+        (None, Some(TreeRow::Group { category, .. })) => format!(" Details · {category} "),
+        (None, None) => " Details ".into(),
+    };
+    let (width, height) = inner(area);
+    let lines = if app.log_target.is_some() {
+        wrap_tail(app.logs.iter(), width, height)
+    } else {
+        wrap_all(&detail_lines(app), width)
+    };
+    panel(frame, title, lines, area, &app.theme);
+}
+
+/// Large while an operation runs and after a failure, so the Compose error stays visible.
+fn large_operations(app: &App) -> bool {
+    app.busy || app.last_op.as_ref().is_some_and(|(ok, _)| !ok)
+}
+
+fn ops_height(app: &App) -> Constraint {
+    if large_operations(app) {
+        Constraint::Percentage(38)
+    } else {
+        Constraint::Length(u16::from(app.last_op.is_some()))
+    }
+}
+
+fn render_operations(frame: &mut Frame, app: &App, area: Rect) {
+    let t = &app.theme;
+    if large_operations(app) {
+        let (width, height) = inner(area);
+        let lines = wrap_tail(app.ops.iter(), width, height);
+        panel(frame, " Operations ".into(), lines, area, t);
+    } else if let Some((_, result)) = &app.last_op {
+        let line = Paragraph::new(format!(" {result}"));
+        let style = Style::new().bg(t.surface_base).fg(t.text_primary);
+        frame.render_widget(line.style(style), area);
+    }
+}
+
 pub fn draw(frame: &mut Frame, app: &App) {
     let t = &app.theme;
     let outer = Layout::vertical([
@@ -99,7 +126,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
         Constraint::Length(1),
     ])
     .split(frame.area());
-    frame.render_widget(telemetry_bar(app), outer[0]);
+    frame.render_widget(telemetry_bar(app, outer[0].width), outer[0]);
     let active_tag = if app.active_only {
         " [active only]"
     } else {
@@ -116,60 +143,29 @@ pub fn draw(frame: &mut Frame, app: &App) {
         Paragraph::new(filter).style(Style::new().fg(t.text_muted)),
         outer[1],
     );
-    let ops_constraint = if app.busy {
-        Constraint::Percentage(38)
+    let wide = is_wide(frame.area().width);
+    let column = if wide && !app.zoom_details {
+        let list = (outer[2].width * 44 / 100).max(MIN_LIST_WIDTH);
+        let main = Layout::horizontal([Constraint::Length(list), Constraint::Min(0)]);
+        let [left, right] = main.areas(outer[2]);
+        render_services(frame, app, left);
+        right
     } else {
-        Constraint::Length(5)
-    };
-    let side_area = if app.zoom_details {
         outer[2]
+    };
+    let [top, bottom] = Layout::vertical([Constraint::Min(5), ops_height(app)]).areas(column);
+    if wide || app.zoom_details {
+        render_details(frame, app, top);
     } else {
-        let main = Layout::default()
-            .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(44), Constraint::Percentage(56)])
-            .split(outer[2]);
-        render_services(frame, app, main[0]);
-        main[1]
-    };
-    let side = Layout::vertical([Constraint::Min(5), ops_constraint]).split(side_area);
-    let title = match (&app.log_target, app.selected_tree_row()) {
-        (Some(target), _) => format!(" Logs · {target} "),
-        (None, Some(TreeRow::Service { index })) => format!(" Details · {} ", app.rows[index].name),
-        (None, Some(TreeRow::Group { category, .. })) => format!(" Details · {category} "),
-        (None, None) => " Details ".into(),
-    };
-    let (width, height) = inner(side[0]);
-    let lines = if app.log_target.is_some() {
-        wrap_tail(app.logs.iter(), width, height)
-    } else {
-        wrap_all(&detail_lines(app), width)
-    };
-    panel(frame, title, lines, side[0], t);
-    let (width, height) = inner(side[1]);
-    let ops = wrap_tail(app.ops.iter(), width, height);
-    panel(frame, " Operations ".into(), ops, side[1], t);
+        render_services(frame, app, top);
+    }
+    render_operations(frame, app, bottom);
     let busy = if app.busy { " ⏳" } else { "" };
     frame.render_widget(
         Paragraph::new(format!(" {}{busy}", app.status)).style(Style::new().fg(t.text_muted)),
         outer[3],
     );
-    let footer = keycap_line(
-        &[
-            ("q", "Quit"),
-            ("?", "Help"),
-            ("/", "Filter"),
-            ("f", "Active"),
-            ("z", "Zoom"),
-            ("o", "Open"),
-            ("p", "Presets"),
-            ("u", "Up"),
-            ("d", "Down"),
-            ("s", "Stop"),
-            ("l", "Logs"),
-            ("m", "Manage"),
-        ],
-        t,
-    );
+    let footer = footer_line(app, outer[4].width);
     frame.render_widget(
         Paragraph::new(footer).style(Style::new().bg(t.surface_elevated)),
         outer[4],

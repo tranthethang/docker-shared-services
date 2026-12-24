@@ -15,6 +15,8 @@ use std::time::{Duration, Instant};
 pub const LOG_MAX_LINES: usize = 2000;
 const OPS_MAX_LINES: usize = 200;
 const CPU_HISTORY_MAX: usize = 16;
+/// From this width on, Details is beside the list.
+const WIDE_COLUMNS: u16 = 100;
 const EVENT_DEBOUNCE: Duration = Duration::from_millis(300);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -68,6 +70,11 @@ pub enum Msg {
     DockerEvent,
 }
 
+/// Whether the list and Details fit side by side.
+pub fn is_wide(width: u16) -> bool {
+    width >= WIDE_COLUMNS
+}
+
 #[derive(Default)]
 pub struct App {
     pub rows: Vec<ServiceStatus>,
@@ -100,7 +107,10 @@ pub struct App {
     pub cpu_history: VecDeque<f64>,
     pub collapsed: BTreeSet<String>,
     pub active_only: bool,
+    /// Details or Logs uses the full width. Below 100 columns, this replaces the list.
     pub zoom_details: bool,
+    /// Whether the last operation worked, and its message.
+    pub last_op: Option<(bool, String)>,
     /// Terminal width and height. The event loop sets it.
     pub size: (u16, u16),
     /// First visible line of a modal that is higher than the screen.
@@ -120,6 +130,10 @@ impl App {
     }
 
     pub fn resize(&mut self, width: u16, height: u16) {
+        // Followed logs stay on the screen when the second column disappears.
+        if is_wide(self.size.0) && !is_wide(width) && self.log_target.is_some() {
+            self.zoom_details = true;
+        }
         self.size = (width, height);
         self.scroll_modal(0);
     }
@@ -210,7 +224,9 @@ impl App {
             Msg::OpsDone { ok, message } => {
                 self.busy = false;
                 self.status = message.clone();
-                self.push_ops(format!("{} {message}", if ok { "✅" } else { "❌" }));
+                let result = format!("{} {message}", if ok { "✅" } else { "❌" });
+                self.push_ops(result.clone());
+                self.last_op = Some((ok, result));
                 self.request_refresh()
             }
             Msg::Log(line) => {

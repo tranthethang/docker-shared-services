@@ -1,6 +1,6 @@
 //! Key handling for the dashboard.
 
-use super::app::{App, Effect, Modal, OpKind, Plan};
+use super::app::{is_wide, App, Effect, Modal, OpKind, Plan};
 use super::modal::max_scroll;
 use super::presets;
 use super::tree::{self, TreeRow};
@@ -38,6 +38,7 @@ impl App {
                 vec![]
             }
             KeyCode::Enter => self.on_enter(),
+            KeyCode::Esc => self.close_view(),
             KeyCode::Char('o') => self.open_web_ui(),
             KeyCode::Char('f') => self.toggle_active_only(),
             KeyCode::Char('z') => self.toggle_zoom(),
@@ -124,6 +125,9 @@ impl App {
             tree::fold_category(self, category, !collapsed);
             return vec![];
         }
+        if !is_wide(self.size.0) && self.selected_row().is_some() {
+            self.zoom_details = true;
+        }
         self.stop_logs()
     }
 
@@ -153,8 +157,19 @@ impl App {
     }
 
     fn toggle_zoom(&mut self) -> Vec<Effect> {
+        if self.zoom_details && !is_wide(self.size.0) {
+            return self.close_view();
+        }
         self.zoom_details = !self.zoom_details;
         vec![]
+    }
+
+    /// Leave the full-width view and stop its logs.
+    fn close_view(&mut self) -> Vec<Effect> {
+        if !std::mem::take(&mut self.zoom_details) {
+            return vec![];
+        }
+        self.stop_logs()
     }
 
     fn stop_logs(&mut self) -> Vec<Effect> {
@@ -179,6 +194,7 @@ impl App {
         let (name, containers) = (row.name.clone(), row.containers.clone());
         self.status = format!("Following logs for {name}");
         self.log_target = Some(name);
+        self.zoom_details |= !is_wide(self.size.0);
         self.logs.clear();
         vec![Effect::FollowLogs(containers)]
     }

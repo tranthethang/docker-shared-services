@@ -3,6 +3,7 @@
 pub mod app;
 mod cursor;
 mod details;
+mod footer;
 mod keys;
 mod manage;
 mod modal;
