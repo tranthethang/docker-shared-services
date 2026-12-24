@@ -1,7 +1,7 @@
 //! Render tests for the dashboard.
 
 use super::*;
-use crate::tui::app::tests::{code, key};
+use crate::tui::app::tests::{code, key, loaded, row};
 use crate::tui::app::{Effect, Modal, Msg, Plan};
 use crossterm::event::KeyCode;
 use ratatui::backend::TestBackend;
@@ -100,4 +100,17 @@ fn a_long_confirm_scrolls_to_the_last_service() {
         app.on_key(key('j'));
         assert!(app.on_key(close).is_empty() && app.modal.is_none());
     }
+}
+
+#[test]
+fn the_header_counts_only_running_unhealthy_services() {
+    let mut app = loaded();
+    let mut stopped = row("redis", 0, 1);
+    (stopped.state, stopped.health) = ("stopped", "-");
+    let mut running = row("postgres", 1, 1);
+    running.health = "healthy";
+    app.rows = vec![stopped, running];
+    assert!(!render(&app, 120, 36).contains("unhealthy"));
+    app.rows[1].health = "unhealthy";
+    assert!(render(&app, 120, 36).contains("· 1 unhealthy"));
 }

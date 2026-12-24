@@ -52,8 +52,8 @@ pub fn telemetry_bar(app: &App) -> Paragraph<'static> {
         ),
         Span::styled(format!("· {domain} "), Style::new().fg(t.text_muted)),
     ]);
-    let err_span = if unhealthy > 0 {
-        format!(" · {unhealthy} err")
+    let unhealthy_span = if unhealthy > 0 {
+        format!(" · {unhealthy} unhealthy")
     } else {
         String::new()
     };
@@ -64,7 +64,7 @@ pub fn telemetry_bar(app: &App) -> Paragraph<'static> {
         ),
         Span::styled(format!(" · {healthy} ok"), Style::new().fg(t.text_muted)),
         Span::styled(
-            err_span,
+            unhealthy_span,
             Style::new().fg(t.red).add_modifier(Modifier::BOLD),
         ),
         Span::styled(" │ CPU ", Style::new().fg(t.text_muted)),
