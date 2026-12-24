@@ -215,6 +215,10 @@ impl App {
             self.status = "Busy — wait for the current operation".into();
             return vec![];
         }
+        if self.logs_hide_selection() && kind != OpKind::Down {
+            self.status = format!("The logs hide the selected {name}. Press Esc first");
+            return vec![];
+        }
         if self.must_move && matches!(kind, OpKind::Stop | OpKind::Restart) {
             self.status = self.moved_message();
             return vec![];

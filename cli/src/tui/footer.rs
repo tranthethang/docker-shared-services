@@ -41,7 +41,7 @@ fn service_items(app: &App, row: &ServiceStatus, wide: bool) -> Vec<Item> {
     let locked = app.locked.contains_key(&row.name);
     let running = row.running_count > 0;
     let following = app.log_target.is_some();
-    if !app.busy {
+    if !app.busy && !app.logs_hide_selection() {
         if row.state != "running" && !locked {
             out.push(item("u", "Start"));
         }
@@ -77,12 +77,14 @@ fn service_items(app: &App, row: &ServiceStatus, wide: bool) -> Vec<Item> {
 /// Keys that work now, most important first. `? Help` and `q Quit` are not in it.
 fn context_items(app: &App, wide: bool) -> Vec<Item> {
     let mut out = Vec::new();
-    if app.rows.is_empty() {
-        out.push(item("R", "Refresh"));
-        return out;
-    }
     if app.zoom_details {
         out.push(item("Esc", "Back"));
+    }
+    if app.rows.is_empty() {
+        if !app.busy {
+            out.push(item("R", "Refresh"));
+        }
+        return out;
     }
     if app.must_move {
         out.push(item("↑/↓", "Move"));
@@ -191,6 +193,16 @@ mod tests {
             footer(&app, 80).trim(),
             "[Enter] Back to the list  [Backspace] Delete"
         );
+    }
+
+    #[test]
+    fn an_empty_list_keeps_back_and_hides_refresh_while_busy() {
+        let mut app = loaded();
+        app.rows.clear();
+        app.zoom_details = true;
+        assert!(has(&app, &["[Esc] Back", "[R] Refresh"]));
+        app.busy = true;
+        assert!(has(&app, &["[Esc] Back"]) && lacks(&app, &["[R]"]));
     }
 
     #[test]

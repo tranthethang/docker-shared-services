@@ -88,6 +88,7 @@ Notes:
 
 - Below 100 columns, the console shows only the list. `Enter` opens Details and `l` opens the logs at full width. `Esc` returns to the list.
 - When a filter, `f`, or a refresh hides the selected service, the selection moves to the nearest one. `s` and `r` then wait until you press an arrow key, `j`, or `k`.
+- When the full-width logs show a service other than the selected one, `u`, `s`, and `r` wait until you press `Esc`.
 - Status refreshes automatically on Docker container events (start, stop, health changes); `R` forces a refresh.
 - Compose output appears in the Operations panel while an operation runs, and stays there after a failure. After a success, one line shows the result.
 - `oauth2-proxy` is a label until `OAUTH2_PROXY_CLIENT_ID` and `OAUTH2_PROXY_CLIENT_SECRET` are set in `oauth2-proxy/.env`. `Space`, `a`, `u`, and `r` leave it unchanged. `s` and `d` still work.

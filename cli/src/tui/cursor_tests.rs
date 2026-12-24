@@ -3,6 +3,7 @@
 use super::RowId;
 use crate::tui::app::tests::{code, key, loaded, select_service};
 use crate::tui::app::{App, Effect, Msg, OpKind, Plan};
+use crate::tui::footer::footer_line;
 use crossterm::event::KeyCode;
 
 fn refresh(app: &mut App) {
@@ -69,6 +70,29 @@ fn a_moved_selection_blocks_stop_and_restart_until_a_movement_key() {
             [Effect::Run(Plan::Single("redis".into(), OpKind::Stop))]
         );
     }
+}
+
+#[test]
+fn full_width_logs_of_another_service_block_the_operations() {
+    let mut app = loaded();
+    app.resize(80, 24);
+    app.on_key(key('l'));
+    select_service(&mut app, "redis");
+    for blocked in ['u', 's', 'r'] {
+        assert!(app.on_key(key(blocked)).is_empty() && !app.busy);
+        assert!(app.status.contains("hide the selected redis"));
+    }
+    assert!(!footer_line(&app, 200).to_string().contains("[u]"));
+    app.on_key(code(KeyCode::Esc));
+    assert_eq!(
+        app.on_key(key('s')),
+        [Effect::Run(Plan::Single("redis".into(), OpKind::Stop))]
+    );
+    // The logs of the selected service do not block.
+    let mut app = loaded();
+    app.resize(80, 24);
+    app.on_key(key('l'));
+    assert!(!app.on_key(key('s')).is_empty());
 }
 
 #[test]

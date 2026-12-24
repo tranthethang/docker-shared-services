@@ -106,6 +106,11 @@ impl App {
         format!("Selection moved to {name}. Press an arrow key first")
     }
 
+    /// The full-width logs belong to another service, so the selected row is not on the screen.
+    pub(super) fn logs_hide_selection(&self) -> bool {
+        self.zoom_details && self.log_target.is_some() && self.log_target != self.selected_name()
+    }
+
     /// Every row, with no filter and no folded group.
     fn all_rows(&self) -> Vec<TreeRow> {
         build_tree(&self.rows, &self.catalog, &BTreeSet::new(), "", false)
