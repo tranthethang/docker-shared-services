@@ -1,8 +1,33 @@
 services:
+  # Create both databases when they are missing, update their schemas, and exit.
+  temporal-schema-setup:
+    container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}temporal-schema-setup
+    image: temporalio/admin-tools:${TEMPORAL_VERSION:-1.33.0}
+    restart: "no"
+    command: ["/bin/sh", "/setup-schema.sh"]
+    environment:
+      - SQL_PLUGIN=postgres12
+      - SQL_HOST=${SHARED_PG_HOST:-postgres}
+      - SQL_PORT=5432
+      - SQL_USER=${SHARED_PG_USER:-postgres}
+      - SQL_PASSWORD=${SHARED_PG_PASSWORD:?Set SHARED_PG_PASSWORD in .env — run make setup}
+    volumes:
+      - ./bin/setup-schema.sh:/setup-schema.sh:ro
+    networks:
+      - data_net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   temporal:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}temporal
-    image: temporalio/auto-setup:${TEMPORAL_VERSION:-1.25.0}
+    image: temporalio/server:${TEMPORAL_VERSION:-1.33.0}
     restart: "${RESTART_POLICY:-unless-stopped}"
+    depends_on:
+      temporal-schema-setup:
+        condition: service_completed_successfully
     deploy:
       resources:
         limits:
@@ -12,21 +37,16 @@ services:
           cpus: "${TEMPORAL_CPUS_RESERVED:-0.5}"
           memory: "${TEMPORAL_MEMORY_RESERVED:-512M}"
     environment:
-      - DB=${DB:-postgres12}
-      - DB_PORT=${DB_PORT:-5432}
+      - DB=postgres12
+      - DB_PORT=5432
       - POSTGRES_USER=${SHARED_PG_USER:-postgres}
       - POSTGRES_PWD=${SHARED_PG_PASSWORD:?Set SHARED_PG_PASSWORD in .env — run make setup}
       - POSTGRES_SEEDS=${SHARED_PG_HOST:-postgres}
-      # Archival Configuration
-      - ARCHIVAL_ENABLED=${TEMPORAL_ARCHIVAL_ENABLED:-true}
-      - DEFAULT_NAMESPACE_RETENTION=${TEMPORAL_ARCHIVAL_RETENTION_DAYS:-1}
-      - DEFAULT_NAMESPACE_HISTORY_ARCHIVAL_STATE=enabled
-      - DEFAULT_NAMESPACE_HISTORY_ARCHIVAL_URI=s3://${TEMPORAL_S3_BUCKET:-temporal-archival}/
-      - AWS_ACCESS_KEY_ID=${TEMPORAL_S3_ACCESS_KEY:-admin}
-      - AWS_SECRET_ACCESS_KEY=${TEMPORAL_S3_SECRET_KEY:?Set TEMPORAL_S3_SECRET_KEY in .env — run make setup}
-      - AWS_REGION=${TEMPORAL_S3_REGION:-us-east-1}
-      - TEMPORAL_S3_ENDPOINT=${TEMPORAL_S3_ENDPOINT:-http://minio:9000}
-      - TEMPORAL_S3_S3_FORCE_PATH_STYLE=true
+      # Listen on every interface, so the health check can use 127.0.0.1.
+      - BIND_ON_IP=0.0.0.0
+      - DYNAMIC_CONFIG_FILE_PATH=/etc/temporal/dynamicconfig/development-sql.yaml
+    volumes:
+      - ./dynamicconfig:/etc/temporal/dynamicconfig:ro
     networks:
       - backend_net
       - data_net
@@ -34,12 +54,35 @@ services:
       - "127.0.0.1:${TEMPORAL_GRPC_PORT:-7233}:7233"
     stop_grace_period: 30s
     healthcheck:
-      # auto-setup image exposes gRPC on 7233; TCP open ≈ frontend up.
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/7233'"]
+      # The image is Alpine without bash. An open gRPC port means that the frontend is up.
+      test: ["CMD", "nc", "-z", "127.0.0.1", "7233"]
       interval: 15s
       timeout: 5s
       retries: 10
       start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Create the default namespace when it is missing, and exit.
+  temporal-create-namespace:
+    container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}temporal-create-namespace
+    image: temporalio/admin-tools:${TEMPORAL_VERSION:-1.33.0}
+    restart: "no"
+    command: ["/bin/sh", "/create-namespace.sh"]
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - NAMESPACE=default
+      - NAMESPACE_RETENTION=${TEMPORAL_NAMESPACE_RETENTION:-24h}
+    volumes:
+      - ./bin/create-namespace.sh:/create-namespace.sh:ro
+    networks:
+      - backend_net
+    depends_on:
+      temporal:
+        condition: service_healthy
     logging:
       driver: json-file
       options:
@@ -56,7 +99,7 @@ services:
       - "traefik.http.routers.temporal.middlewares=${AUTH_MIDDLEWARE:-auth-none}"
       - "traefik.http.services.temporal.loadbalancer.server.port=8080"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}temporal-ui
-    image: temporalio/ui:${TEMPORAL_UI_VERSION:-2.30.0}
+    image: temporalio/ui:${TEMPORAL_UI_VERSION:-2.61.0}
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
       resources:
