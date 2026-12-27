@@ -22,7 +22,7 @@ services:
         haproxy -c -f /tmp/haproxy.runtime.cfg
         exec haproxy -f /tmp/haproxy.runtime.cfg
     ports:
-      - "127.0.0.1:${POSTGRES16_PORT:-5432}:5432"
+      - "127.0.0.1:${SHARED_PG_PORT:-5432}:5432"
       - "127.0.0.1:${PGVECTOR_PORT:-5433}:5433"
       - "127.0.0.1:${SUPABASE_DB_PORT:-5434}:5434"
       - "127.0.0.1:${MYSQL_PORT:-3306}:3306"

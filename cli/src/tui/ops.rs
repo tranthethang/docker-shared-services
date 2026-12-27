@@ -211,8 +211,8 @@ mod tests {
 
     #[test]
     fn masks_secret_looking_values_and_long_tokens_only() {
-        assert!(should_mask("POSTGRES16_PASSWORD", "abc"));
-        assert!(!should_mask("POSTGRES16_PASSWORD", "ab"));
+        assert!(should_mask("SHARED_PG_PASSWORD", "abc"));
+        assert!(!should_mask("SHARED_PG_PASSWORD", "ab"));
         assert!(!should_mask("DEBUG", "true"));
         assert!(!should_mask("PORT", "5432"));
         assert!(!should_mask("HOST", "postgres"));

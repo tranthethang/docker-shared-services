@@ -214,7 +214,7 @@
       "MongoDB - localhost:27017",
       "MySQL 8 - localhost:3306",
       "PgVector - localhost:5433",
-      "Postgres 16 - localhost:5432",
+      "Postgres 18 - localhost:5432",
       "RabbitMQ - localhost:5672",
       "Redis - localhost:6379",
       "Supabase DB - localhost:5434"
@@ -435,13 +435,13 @@
   },
   "pgvector": {
     "category": "Database",
-    "description": "PostgreSQL 17 with the pgvector extension; backend for Hindsight.",
+    "description": "PostgreSQL 18 with the pgvector extension; backend for Hindsight.",
     "containers": [
       "pgvector"
     ],
     "web_ui": [],
     "info": [
-      "PgVector (PostgreSQL 17, standalone) - localhost:5433"
+      "PgVector (PostgreSQL 18, standalone) - localhost:5433"
     ]
   },
   "pocketbase": {
@@ -459,13 +459,13 @@
   },
   "postgres": {
     "category": "Database",
-    "description": "PostgreSQL 16, the default shared relational backend.",
+    "description": "PostgreSQL 18, the default shared relational backend.",
     "containers": [
       "postgres"
     ],
     "web_ui": [],
     "info": [
-      "Postgres (PostgreSQL 16, default shared DB) - localhost:5432"
+      "Postgres (PostgreSQL 18, default shared DB) - localhost:5432"
     ]
   },
   "portainer": {
