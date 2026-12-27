@@ -1,7 +1,7 @@
 services:
   postgres:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}postgres
-    image: postgres:16.15-alpine
+    image: postgres:18.7-alpine
     entrypoint: ["/bin/bash", "/usr/local/bin/dss-entrypoint.sh"]
     restart: "${RESTART_POLICY:-unless-stopped}"
     stop_grace_period: 60s
@@ -23,7 +23,7 @@ services:
     volumes:
       - ./bin/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
       - ./bin/entrypoint.sh:/usr/local/bin/dss-entrypoint.sh:ro
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     logging:
       driver: json-file
       options:

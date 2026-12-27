@@ -1,7 +1,7 @@
 services:
   pgvector:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}pgvector
-    image: pgvector/pgvector:0.8.7-pg17
+    image: pgvector/pgvector:0.8.7-pg18
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
       resources:
@@ -18,7 +18,7 @@ services:
     networks:
       - data_net
     volumes:
-      - pgvector_data:/var/lib/postgresql/data
+      - pgvector_data:/var/lib/postgresql
     stop_grace_period: 60s
     logging:
       driver: json-file
