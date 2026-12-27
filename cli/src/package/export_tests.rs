@@ -103,7 +103,7 @@ fn unrelated_services_are_absent_from_the_export() {
     let env = fs::read_to_string(dest.join(".env.example")).unwrap();
     assert!(
         env.contains("REDIS_PORT")
-            && !env.contains("POSTGRES16_PORT")
+            && !env.contains("SHARED_PG_PORT")
             && !env.contains("MAILPIT_PORT")
     );
     let manifest = fs::read_to_string(dest.join("dss-package.json")).unwrap();

@@ -5,7 +5,7 @@
 `main-stable`).
 
 `config.yaml` registers no models and no virtual keys. Add both in the Admin UI after
-start. They stay in shared Postgres 16 (`litellm` database) while `store_model_in_db` is
+start. They stay in shared Postgres 18 (`litellm` database) while `store_model_in_db` is
 true. Provider API keys belong on each model in the UI. `LITELLM_SALT_KEY` encrypts those
 credentials.
 
@@ -22,7 +22,7 @@ credentials.
    make setup
    ```
 
-1. Shared Postgres 16 on `data_net`. On a **new** Postgres volume, `postgres/bin/init.sh`
+1. Shared Postgres 18 on `data_net`. On a **new** Postgres volume, `postgres/bin/init.sh`
    creates the `litellm` database. On an **existing** volume, create it once:
 
    ```bash

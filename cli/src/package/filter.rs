@@ -179,7 +179,7 @@ mod tests {
 
     fn sample() -> String {
         format!(
-            "HEAD=1\n{}DSS_SHARED_PASSWORD=x\n{}REDIS_PORT=6379\n{}POSTGRES16_PORT=5432\n{}MAILPIT_PORT=1025\n{}# keep\n",
+            "HEAD=1\n{}DSS_SHARED_PASSWORD=x\n{}REDIS_PORT=6379\n{}SHARED_PG_PORT=5432\n{}MAILPIT_PORT=1025\n{}# keep\n",
             banner("SHARED PASSWORD"),
             banner("REDIS"),
             banner("POSTGRES"),
@@ -197,7 +197,7 @@ mod tests {
         let out = filter_env_example(&sample(), &names(&["redis"]));
         assert!(out.contains("HEAD=1") && out.contains("DSS_SHARED_PASSWORD=x"));
         assert!(out.contains("REDIS_PORT=6379"));
-        assert!(!out.contains("POSTGRES16_PORT") && !out.contains("MAILPIT_PORT"));
+        assert!(!out.contains("SHARED_PG_PORT") && !out.contains("MAILPIT_PORT"));
         assert!(out.contains("# keep"), "Security Notes stay");
     }
 

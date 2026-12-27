@@ -12,11 +12,11 @@ services:
           cpus: "${HASURA_CPUS_RESERVED:-0.1}"
           memory: "${HASURA_MEMORY_RESERVED:-128M}"
     environment:
-      # Shared PostgreSQL 16 (postgres/docker-compose.yml) on data_net
-      HASURA_GRAPHQL_METADATA_DATABASE_URL: "postgres://${POSTGRES16_USER:-postgres}:${POSTGRES16_PASSWORD:?Set POSTGRES16_PASSWORD\
-        \ in .env — run make setup}@${POSTGRES16_HOST:-postgres}:5432/${POSTGRES16_DB:-hasura}"
-      PG_DATABASE_URL: "postgres://${POSTGRES16_USER:-postgres}:${POSTGRES16_PASSWORD:?Set POSTGRES16_PASSWORD in .env — run\
-        \ make setup}@${POSTGRES16_HOST:-postgres}:5432/${POSTGRES16_DB:-hasura}"
+      # Shared PostgreSQL 18 (postgres/docker-compose.yml) on data_net
+      HASURA_GRAPHQL_METADATA_DATABASE_URL: "postgres://${SHARED_PG_USER:-postgres}:${SHARED_PG_PASSWORD:?Set SHARED_PG_PASSWORD\
+        \ in .env — run make setup}@${SHARED_PG_HOST:-postgres}:5432/${SHARED_PG_DB:-hasura}"
+      PG_DATABASE_URL: "postgres://${SHARED_PG_USER:-postgres}:${SHARED_PG_PASSWORD:?Set SHARED_PG_PASSWORD in .env — run\
+        \ make setup}@${SHARED_PG_HOST:-postgres}:5432/${SHARED_PG_DB:-hasura}"
       HASURA_GRAPHQL_ENABLE_CONSOLE: "${HASURA_GRAPHQL_ENABLE_CONSOLE:-true}"
       HASURA_GRAPHQL_DEV_MODE: "${HASURA_GRAPHQL_DEV_MODE:-true}"
       HASURA_GRAPHQL_ENABLED_LOG_TYPES: "${HASURA_GRAPHQL_ENABLED_LOG_TYPES:-}"

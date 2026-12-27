@@ -54,7 +54,7 @@ See [Secrets and keys](./secrets-and-keys.md).
 | `POSTGRES_HOST`    | `supabase-db` | Compose service name                                              |
 | `POSTGRES_DB`      | `postgres`    | Database name                                                     |
 | `POSTGRES_PORT`    | `5432`        | **Container-internal** port (used by Auth/Storage/Realtime/Meta)  |
-| `SUPABASE_DB_PORT` | `5434`        | **Host** publish port (avoids pgvector `5432`, postgres16 `5433`) |
+| `SUPABASE_DB_PORT` | `5434`        | **Host** publish port (avoids postgres `5432`, pgvector `5433`)   |
 
 This is a dedicated Supabase Postgres image, not the shared `pgvector` / `postgres` services. To point at an **external** Postgres, comment out the `supabase-db` service and related `depends_on` health checks in `docker-compose.yml`, then set `POSTGRES_HOST` / credentials accordingly.
 

@@ -29,11 +29,11 @@ openssl rand -base64 32
 
 Older installs may hold a letters-and-digits password. Setup keeps it and prints a warning, because MySQL, Redis, and other data services store the password in their volumes on first start. Zitadel is the exception: `dss up --service zitadel` refuses a weak `ZITADEL_ADMIN_PASSWORD`, because Zitadel's default policy requires a symbol.
 
-Postgres 16 reapplies `POSTGRES_PASSWORD` each time its container starts, including when the data directory already exists. Clients such as Zitadel authenticate over the network with scram. `pg_isready` does not check that password, so the healthcheck connects to the container's own IP.
+Postgres 18 reapplies `POSTGRES_PASSWORD` each time its container starts, including when the data directory already exists. Clients such as Zitadel authenticate over the network with scram. `pg_isready` does not check that password, so the healthcheck connects to the container's own IP.
 
 To rotate:
 
-1. For MySQL, Redis, and the other data services, change the password inside each running service first, or wipe its volume if the data is disposable. Postgres picks up `POSTGRES16_PASSWORD` on the next container start.
+1. For MySQL, Redis, and the other data services, change the password inside each running service first, or wipe its volume if the data is disposable. Postgres picks up `SHARED_PG_PASSWORD` on the next container start.
 1. Write the new value to every `.env`:
    ```bash
    cli/target/release/dss env passwords --password 'New-Strong.Password1' --force
@@ -63,11 +63,18 @@ cli/target/release/dss restart --service postgres
 ```
 
 > [!NOTE]
-> Postgres 16 (`POSTGRES16_PORT`, default `5432`) is the default shared DB
+> Postgres 18 (`SHARED_PG_PORT`, default `5432`) is the default shared DB
 > backend other services connect to. PgVector (`PGVECTOR_PORT`, default
-> `5433`) is a separate, standalone Postgres 17 + vector-extension instance
+> `5433`) is a separate, standalone Postgres 18 + vector-extension instance
 > used by Hindsight. The two are intentionally kept on different host ports
 > so they can run at the same time.
+
+### PostgreSQL 18 upgrade
+
+The shared `postgres` and `pgvector` services run PostgreSQL 18.
+
+- A data volume from PostgreSQL 16 or 17 does not start on PostgreSQL 18. The server prints an error and exits, and Docker restarts the container in a loop. The data files do not change.
+- An existing `.env` needs each `POSTGRES16_*` key renamed to `SHARED_PG_*`, in the root file and in each service directory. `make setup` does not rename keys or copy the old values.
 
 ### Out of memory
 

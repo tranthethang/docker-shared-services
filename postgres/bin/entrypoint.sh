@@ -4,7 +4,7 @@
 # later .env change leaves scram auth rejecting clients and those clients restart.
 set -euo pipefail
 
-PGDATA="${PGDATA:-/var/lib/postgresql/data}"
+PGDATA="${PGDATA:-/var/lib/postgresql/18/docker}"
 POSTGRES_USER="${POSTGRES_USER:-postgres}"
 
 sync_role_password() {
