@@ -39,7 +39,7 @@ ______________________________________________________________________
 
 - **Inngest** - Event-driven background jobs and workflow engine
 - **Node-RED** - Flow-based programming tool for event-driven applications
-- **Temporal** - Developer-first open-source orchestrator
+- **Temporal** - Developer-first open-source orchestrator. The stack creates the `default` namespace, which keeps closed workflows for the time in `TEMPORAL_NAMESPACE_RETENTION` (`24h` by default). The value applies only when the namespace is created.
 
 ### GraphQL APIs
 
