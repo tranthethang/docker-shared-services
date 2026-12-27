@@ -1,0 +1,13 @@
+# Default gitleaks rules plus one exception, read by .github/workflows/secrets.yml.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+# tables.rs lists env key names such as "HASURA_GRAPHQL_ADMIN_SECRET", not values.
+[[rules.allowlists]]
+description = "Env key names in the dss secret tables"
+condition = "AND"
+paths = ['''^cli/src/env/tables\.rs$''']
+regexes = ['''^[A-Z]+(_[A-Z0-9]+)+$''']
