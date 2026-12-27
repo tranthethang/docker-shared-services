@@ -27,7 +27,7 @@ See the port table in [host-bridge-haproxy brainstorm notes](../.agent-relay/bra
 | 9092       | kafka              | 9092           |
 | 1025       | mailpit            | 1025           |
 
-Published host ports follow the root `.env` variables (`POSTGRES16_PORT`, `REDIS_PORT`, …) with the same defaults as today.
+Published host ports follow the root `.env` variables (`SHARED_PG_PORT`, `REDIS_PORT`, …) with the same defaults as today.
 
 ## SANDBOX_NAME
 

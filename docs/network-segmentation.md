@@ -49,7 +49,7 @@ Below is the mapping for all container services in the repository:
 | **jenkins**                 | Automation Server         |       ✅        |      ✅       |     ✅     | Traefik Web UI + PostgreSQL on data_net              |
 | **kafka** (broker)          | Event Streaming Broker    |       ❌        |      ❌       |     ✅     | data_net only; kafka-ui joins data_net               |
 | **kafka-ui**                | Kafka Management UI       |       ✅        |      ✅       |     ✅     | Traefik Web UI + Kafka on data_net                   |
-| **litellm**                 | OpenAI-compatible proxy   |       ✅        |      ✅       |     ✅     | Traefik UI/API + Postgres 16 on data_net             |
+| **litellm**                 | OpenAI-compatible proxy   |       ✅        |      ✅       |     ✅     | Traefik UI/API + Postgres 18 on data_net             |
 | **mailpit**                 | SMTP Testing & Web UI     |       ✅        |      ✅       |     ❌     | Traefik Web UI + backend SMTP clients                |
 | **mariadb**                 | Relational Database       |       ❌        |      ❌       |     ✅     | data_net only; Mac TCP via host-bridge               |
 | **memcached**               | In-Memory Cache           |       ❌        |      ❌       |     ✅     | data_net only; Mac TCP via host-bridge               |
@@ -61,9 +61,9 @@ Below is the mapping for all container services in the repository:
 | **oauth2-proxy**            | Auth Gateway              |       ✅        |      ✅       |     ❌     | Traefik Auth Gateway + configured OIDC issuer        |
 | **otel-collector**          | OpenTelemetry Collector   |       ❌        |      ✅       |     ✅     | OTLP on backend_net; exports to VictoriaLogs         |
 | **victorialogs**            | Log Store & UI            |       ✅        |      ❌       |     ✅     | Traefik Web UI; otel-collector writes on data_net    |
-| **pgvector**                | PostgreSQL 17 + Vector    |       ❌        |      ❌       |     ✅     | data_net only; Hindsight joins data_net              |
+| **pgvector**                | PostgreSQL 18 + Vector    |       ❌        |      ❌       |     ✅     | data_net only; Hindsight joins data_net              |
 | **pocketbase**              | PocketBase Backend & UI   |       ✅        |      ✅       |     ❌     | Traefik Web UI + backend API                         |
-| **postgres**                | PostgreSQL 16 Shared DB   |       ❌        |      ❌       |     ✅     | data_net only; consumers join data_net               |
+| **postgres**                | PostgreSQL 18 Shared DB   |       ❌        |      ❌       |     ✅     | data_net only; consumers join data_net               |
 | **qdrant**                  | Vector Search Engine      |       ✅        |      ❌       |     ✅     | Traefik Web UI/API + data_net                        |
 | **rabbitmq**                | Message Broker & Mgmt UI  |       ✅        |      ❌       |     ✅     | Traefik Mgmt UI + AMQP on data_net                   |
 | **redis**                   | In-Memory Key-Value Store |       ❌        |      ❌       |     ✅     | data_net only; consumers join data_net               |

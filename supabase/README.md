@@ -2,7 +2,7 @@
 
 Self-hosted Supabase pruned to **Auth + dedicated Postgres + Storage + Realtime + Studio**, behind Kong. Part of [docker-shared-services](../): shared networks (`traefik_proxy`, `backend_net`, `data_net`), Traefik TLS, and optional Mailpit for auth email.
 
-This stack uses its **own** Postgres (`supabase-db` on host port `5434`). It does **not** use the shared PgVector or Postgres 16 services.
+This stack uses its **own** Postgres (`supabase-db` on host port `5434`). It does **not** use the shared PgVector or Postgres 18 services.
 
 ## Quick start
 
@@ -52,7 +52,7 @@ SMTP defaults to shared Mailpit (`mailpit:1025` on `backend_net`).
 
 | Variable           | Default | Avoids clash with                  |
 | ------------------ | ------- | ---------------------------------- |
-| `SUPABASE_DB_PORT` | `5434`  | PgVector `5432`, Postgres16 `5433` |
+| `SUPABASE_DB_PORT` | `5434`  | Postgres `5432`, PgVector `5433`   |
 
 ## Database storage & migration
 

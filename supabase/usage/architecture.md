@@ -2,7 +2,7 @@
 
 This service under **docker-shared-services** ships a **pruned** self-hosted Supabase stack: identity, catalog data, file assets, and Realtime — without PostgREST, Edge Functions, or the analytics pipeline.
 
-Postgres here is a **dedicated** `supabase/postgres` container. It does not share data with the repo’s `pgvector` (host `5432`) or `postgres` (host `5433`) stacks.
+Postgres here is a **dedicated** `supabase/postgres` container. It does not share data with the repo’s `postgres` (host `5432`) or `pgvector` (host `5433`) stacks.
 
 ## Services
 

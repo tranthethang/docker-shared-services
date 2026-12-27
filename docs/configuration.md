@@ -98,7 +98,7 @@ The Traefik dashboard uses `admin` and this shared password at `https://traefik.
 
 ```bash
 # Edit that service's .env only (won't be overwritten unless you pass force=1)
-POSTGRES16_PASSWORD=your_strong_password
+SHARED_PG_PASSWORD=your_strong_password
 PGVECTOR_PASSWORD=your_strong_password
 MYSQL_ROOT_PASSWORD=your_strong_password
 MONGO_ROOT_PASSWORD=your_strong_password
@@ -109,7 +109,7 @@ MONGO_ROOT_PASSWORD=your_strong_password
 ```bash
 # Edit service .env file
 PGVECTOR_PORT=5555          # pgvector's host port (default is already 5433,
-                             # chosen so it never clashes with Postgres 16 on 5432)
+                             # chosen so it never clashes with Postgres 18 on 5432)
 MYSQL_PORT=3307              # Instead of 3306
 ```
 
@@ -143,11 +143,11 @@ See [network segmentation](network-segmentation.md) for each container's network
 Services communicate using container names on the network where both endpoints are attached:
 
 ```bash
-# Postgres 16 - the default shared DB backend (gitea, jenkins, concourse,
+# Postgres 18 - the default shared DB backend (gitea, jenkins, concourse,
 # sonarqube, zitadel, inngest, temporal, bugsink, hasura all connect here by default)
 postgres://postgres:<DSS_SHARED_PASSWORD>@postgres:5432/mydb
 
-# PgVector - Postgres 17 + vector extension; shared backend for Hindsight
+# PgVector - Postgres 18 + vector extension; shared backend for Hindsight
 # (and available for your own workloads). Port 5432 inside the network,
 # host-mapped to 5433.
 postgres://postgres:<DSS_SHARED_PASSWORD>@pgvector:5432/mydb
@@ -159,7 +159,7 @@ redis://:<DSS_SHARED_PASSWORD>@redis:6379
 amqp://admin:<DSS_SHARED_PASSWORD>@rabbitmq:5672
 
 # Service-to-service (default shared Postgres backend)
-POSTGRES16_HOST=postgres
+SHARED_PG_HOST=postgres
 REDIS_HOST=redis
 RABBITMQ_HOST=rabbitmq
 ```

@@ -104,7 +104,7 @@ The [usage guide](docs/usage.md) has the remaining commands and console keys.
 
 | Area                | Services                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------ |
-| Databases           | Postgres 16, PgVector (Postgres 17), MySQL 8, MariaDB, MongoDB, ChromaDB, Qdrant, PocketBase, Supabase |
+| Databases           | Postgres 18, PgVector (Postgres 18), MySQL 8, MariaDB, MongoDB, ChromaDB, Qdrant, PocketBase, Supabase |
 | Cache and messaging | Redis, Memcached, RabbitMQ, Kafka, Centrifugo                                                          |
 | Storage             | MinIO, Garage                                                                                          |
 | Auth and gateway    | Traefik, Zitadel, oauth2-proxy, host-bridge                                                            |

@@ -1,6 +1,6 @@
 # Hasura GraphQL Engine
 
-Hasura provides an instant GraphQL API over the shared Postgres 16 service. Metadata and the default data source both use the `hasura` database. The Console and GraphQL endpoint are available through Traefik TLS at `hasura.sandbox.localhost`.
+Hasura provides an instant GraphQL API over the shared Postgres 18 service. Metadata and the default data source both use the `hasura` database. The Console and GraphQL endpoint are available through Traefik TLS at `hasura.sandbox.localhost`.
 
 Upstream: [hasura/graphql-engine](https://github.com/hasura/graphql-engine).
 
@@ -32,10 +32,10 @@ Hasura stores metadata (and uses `PG_DATABASE_URL` as the default Postgres sourc
 Connection defaults (override in `hasura/.env`; the in-network port is always 5432):
 
 ```text
-POSTGRES16_HOST=postgres
-POSTGRES16_USER=postgres
-POSTGRES16_PASSWORD=<DSS_SHARED_PASSWORD>
-POSTGRES16_DB=hasura
+SHARED_PG_HOST=postgres
+SHARED_PG_USER=postgres
+SHARED_PG_PASSWORD=<DSS_SHARED_PASSWORD>
+SHARED_PG_DB=hasura
 ```
 
 ## Configuration Notes
