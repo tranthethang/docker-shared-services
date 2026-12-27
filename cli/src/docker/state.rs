@@ -44,11 +44,8 @@ pub fn parse_container(line: &str) -> Option<ContainerInfo> {
         return None;
     }
     let (status, exit, policy) = (f[1], f[6].parse::<i64>().ok()?, f[7]);
-    let health = if f[2] == "none" && status != "running" {
-        "-"
-    } else {
-        f[2]
-    };
+    // Docker keeps the last health value after a container exits. That value is stale.
+    let health = if status == "running" { f[2] } else { "-" };
     Some(ContainerInfo {
         name: f[0].trim_start_matches('/').to_string(),
         status: status.to_string(),

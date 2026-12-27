@@ -80,7 +80,7 @@ Open `https://mailpit.sandbox.localhost`. The [HTTPS guide](docs/configuration.m
 
 ![Management console](assets/console.svg)
 
-Run `make console` in an interactive terminal. Press `l` to follow a service's logs and `?` to list every key. To switch the set of running services, mark the ones you want with `Space`, then press `m` and confirm. The console starts those and stops the rest.
+Run `make console` in an interactive terminal. Press `l` to follow a service's logs and `?` to list every key. To change several services at once, mark them with `Space`: `+` starts a stopped service, and `-` removes the containers of a running one. Then press `m` to review and confirm. Volumes are kept, and services without a mark do not change.
 
 Set `DSS_THEME` to `ocean`, `amber`, or `nord` to change the default `gruvbox-light-soft` colors.
 
@@ -104,7 +104,7 @@ The [usage guide](docs/usage.md) has the remaining commands and console keys.
 
 | Area                | Services                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------ |
-| Databases           | Postgres 16, PgVector (Postgres 17), MySQL 8, MariaDB, MongoDB, ChromaDB, Qdrant, PocketBase, Supabase |
+| Databases           | Postgres 18, PgVector (Postgres 18), MySQL 8, MariaDB, MongoDB, ChromaDB, Qdrant, PocketBase, Supabase |
 | Cache and messaging | Redis, Memcached, RabbitMQ, Kafka, Centrifugo                                                          |
 | Storage             | MinIO, Garage                                                                                          |
 | Auth and gateway    | Traefik, Zitadel, oauth2-proxy, host-bridge                                                            |

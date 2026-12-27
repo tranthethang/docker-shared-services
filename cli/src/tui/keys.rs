@@ -1,9 +1,9 @@
 //! Key handling for the dashboard.
 
-use super::app::{App, Effect, Modal, OpKind, Plan};
+use super::app::{is_wide, App, Effect, Modal, OpKind, Plan};
+use super::modal::max_scroll;
 use super::presets;
 use super::tree::{self, TreeRow};
-use crate::docker::{shutdown_queue, startup_queue};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 impl App {
@@ -25,17 +25,20 @@ impl App {
                 self.filter_mode = true;
                 vec![]
             }
-            KeyCode::Char('j') | KeyCode::Down => self.step(1),
-            KeyCode::Char('k') | KeyCode::Up => self.step(-1),
+            KeyCode::Char('j') | KeyCode::Down => self.step(true),
+            KeyCode::Char('k') | KeyCode::Up => self.step(false),
             KeyCode::Left => {
+                self.must_move = false;
                 tree::set_group_collapsed(self, true);
                 vec![]
             }
             KeyCode::Right => {
+                self.must_move = false;
                 tree::set_group_collapsed(self, false);
                 vec![]
             }
             KeyCode::Enter => self.on_enter(),
+            KeyCode::Esc => self.close_view(),
             KeyCode::Char('o') => self.open_web_ui(),
             KeyCode::Char('f') => self.toggle_active_only(),
             KeyCode::Char('z') => self.toggle_zoom(),
@@ -46,17 +49,24 @@ impl App {
             KeyCode::Char('d') => self.single(OpKind::Down),
             KeyCode::Char('s') => self.single(OpKind::Stop),
             KeyCode::Char('r') => self.single(OpKind::Restart),
-            KeyCode::Char(' ') => self.toggle_manage(),
-            KeyCode::Char('a') => self.select_all(),
-            KeyCode::Char('c') => self.clear_manage(),
-            KeyCode::Char('m') => self.manage_plan(),
+            KeyCode::Char(' ') => self.toggle_mark(),
+            KeyCode::Char('a') => self.mark_visible(),
+            KeyCode::Char('c') => self.clear_marks(),
+            KeyCode::Char('m') => self.review_changes(),
             _ => vec![],
         }
     }
 
-    fn open(&mut self, modal: Modal) -> Vec<Effect> {
+    pub(super) fn open(&mut self, modal: Modal) -> Vec<Effect> {
         self.modal = Some(modal);
+        self.modal_scroll = 0;
         vec![]
+    }
+
+    /// Scroll the open modal by `delta` lines, up to its last page.
+    pub(super) fn scroll_modal(&mut self, delta: isize) {
+        let last = self.modal.as_ref().map_or(0, |m| max_scroll(m, self.size));
+        self.modal_scroll = self.modal_scroll.saturating_add_signed(delta).min(last);
     }
 
     fn modal_key(&mut self, modal: Modal, key: KeyEvent) -> Vec<Effect> {
@@ -77,6 +87,14 @@ impl App {
                 self.modal = None;
                 vec![]
             }
+            (KeyCode::Down | KeyCode::Char('j'), Modal::Help | Modal::Confirm { .. }) => {
+                self.scroll_modal(1);
+                vec![]
+            }
+            (KeyCode::Up | KeyCode::Char('k'), Modal::Help | Modal::Confirm { .. }) => {
+                self.scroll_modal(-1);
+                vec![]
+            }
             (code, Modal::Presets { selected }) => {
                 presets::handle_key(self, selected, code);
                 vec![]
@@ -94,13 +112,7 @@ impl App {
             KeyCode::Char(c) => self.filter.push(c),
             _ => {}
         }
-        self.clamp();
-    }
-
-    fn step(&mut self, delta: isize) -> Vec<Effect> {
-        let last = self.tree_rows().len().saturating_sub(1);
-        self.selected = self.selected.saturating_add_signed(delta).min(last);
-        vec![]
+        self.follow_selection();
     }
 
     fn on_enter(&mut self) -> Vec<Effect> {
@@ -112,6 +124,9 @@ impl App {
         {
             tree::fold_category(self, category, !collapsed);
             return vec![];
+        }
+        if !is_wide(self.size.0) && self.selected_row().is_some() {
+            self.zoom_details = true;
         }
         self.stop_logs()
     }
@@ -131,19 +146,30 @@ impl App {
 
     fn toggle_active_only(&mut self) -> Vec<Effect> {
         self.active_only = !self.active_only;
-        self.clamp();
         self.status = if self.active_only {
             "Showing active services only"
         } else {
             "Showing all services"
         }
         .into();
+        self.follow_selection();
         vec![]
     }
 
     fn toggle_zoom(&mut self) -> Vec<Effect> {
+        if self.zoom_details && !is_wide(self.size.0) {
+            return self.close_view();
+        }
         self.zoom_details = !self.zoom_details;
         vec![]
+    }
+
+    /// Leave the full-width view and stop its logs.
+    fn close_view(&mut self) -> Vec<Effect> {
+        if !std::mem::take(&mut self.zoom_details) {
+            return vec![];
+        }
+        self.stop_logs()
     }
 
     fn stop_logs(&mut self) -> Vec<Effect> {
@@ -168,6 +194,7 @@ impl App {
         let (name, containers) = (row.name.clone(), row.containers.clone());
         self.status = format!("Following logs for {name}");
         self.log_target = Some(name);
+        self.zoom_details |= !is_wide(self.size.0);
         self.logs.clear();
         vec![Effect::FollowLogs(containers)]
     }
@@ -188,6 +215,14 @@ impl App {
             self.status = "Busy — wait for the current operation".into();
             return vec![];
         }
+        if self.logs_hide_selection() && kind != OpKind::Down {
+            self.status = format!("The logs hide the selected {name}. Press Esc first");
+            return vec![];
+        }
+        if self.must_move && matches!(kind, OpKind::Stop | OpKind::Restart) {
+            self.status = self.moved_message();
+            return vec![];
+        }
         if matches!(kind, OpKind::Up | OpKind::Restart) {
             if let Some(reason) = self.locked.get(&name) {
                 self.status = format!("{name} is label only: {reason}");
@@ -196,9 +231,9 @@ impl App {
         }
         let plan = Plan::Single(name.clone(), kind);
         if kind == OpKind::Down {
-            let body = format!("Stop and remove the containers of {name}?");
+            let body = format!("Remove the containers of {name}? The volumes stay.");
             return self.open(Modal::Confirm {
-                title: format!("Down {name}"),
+                title: format!("Remove {name}"),
                 body,
                 plan,
             });
@@ -206,83 +241,5 @@ impl App {
         self.busy = true;
         self.status = format!("Working on {name}…");
         vec![Effect::Run(plan)]
-    }
-
-    fn toggle_manage(&mut self) -> Vec<Effect> {
-        let Some(name) = self.selected_name() else {
-            return vec![];
-        };
-        if let Some(reason) = self.locked.get(&name) {
-            self.status = format!("{name} is label only: {reason}");
-            return vec![];
-        }
-        if !self.manage.remove(&name) {
-            self.manage.insert(name);
-        }
-        self.manage_dirty = true;
-        self.status = format!("Manage selection: {} service(s)", self.manage.len());
-        vec![]
-    }
-
-    fn select_all(&mut self) -> Vec<Effect> {
-        self.manage = self
-            .visible()
-            .iter()
-            .filter(|r| !self.locked.contains_key(&r.name))
-            .map(|r| r.name.clone())
-            .collect();
-        self.manage_dirty = true;
-        vec![]
-    }
-
-    fn clear_manage(&mut self) -> Vec<Effect> {
-        self.manage.clear();
-        self.manage_dirty = true;
-        vec![]
-    }
-
-    /// Start the selected services that are down, and stop the running ones that are not selected.
-    pub fn manage_changes(&self) -> (Vec<String>, Vec<String>) {
-        let running: Vec<String> = self
-            .rows
-            .iter()
-            .filter(|r| r.running_count > 0 && !self.locked.contains_key(&r.name))
-            .map(|r| r.name.clone())
-            .collect();
-        let up: Vec<String> = self
-            .manage
-            .iter()
-            .filter(|n| !running.contains(n))
-            .cloned()
-            .collect();
-        let down: Vec<String> = running
-            .into_iter()
-            .filter(|n| !self.manage.contains(n))
-            .collect();
-        (startup_queue(&up), shutdown_queue(&down))
-    }
-
-    fn manage_plan(&mut self) -> Vec<Effect> {
-        if self.busy {
-            self.status = "Busy — wait for the current operation".into();
-            return vec![];
-        }
-        let (up, down) = self.manage_changes();
-        if up.is_empty() && down.is_empty() {
-            self.status = "No changes needed".into();
-            return vec![];
-        }
-        let mut body = String::new();
-        if !up.is_empty() {
-            body.push_str(&format!("Will start: {}\n", up.join(", ")));
-        }
-        if !down.is_empty() {
-            body.push_str(&format!("Will stop:  {}\n", down.join(", ")));
-        }
-        self.open(Modal::Confirm {
-            title: "Apply manage plan".into(),
-            body,
-            plan: Plan::Manage { up, down },
-        })
     }
 }

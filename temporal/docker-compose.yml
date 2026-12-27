@@ -14,9 +14,9 @@ services:
     environment:
       - DB=${DB:-postgres12}
       - DB_PORT=${DB_PORT:-5432}
-      - POSTGRES_USER=${POSTGRES16_USER:-postgres}
-      - POSTGRES_PWD=${POSTGRES16_PASSWORD:?Set POSTGRES16_PASSWORD in .env — run make setup}
-      - POSTGRES_SEEDS=${POSTGRES16_HOST:-postgres}
+      - POSTGRES_USER=${SHARED_PG_USER:-postgres}
+      - POSTGRES_PWD=${SHARED_PG_PASSWORD:?Set SHARED_PG_PASSWORD in .env — run make setup}
+      - POSTGRES_SEEDS=${SHARED_PG_HOST:-postgres}
       # Archival Configuration
       - ARCHIVAL_ENABLED=${TEMPORAL_ARCHIVAL_ENABLED:-true}
       - DEFAULT_NAMESPACE_RETENTION=${TEMPORAL_ARCHIVAL_RETENTION_DAYS:-1}

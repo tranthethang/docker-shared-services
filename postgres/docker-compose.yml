@@ -1,29 +1,29 @@
 services:
   postgres:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}postgres
-    image: postgres:16.15-alpine
+    image: postgres:18.7-alpine
     entrypoint: ["/bin/bash", "/usr/local/bin/dss-entrypoint.sh"]
     restart: "${RESTART_POLICY:-unless-stopped}"
     stop_grace_period: 60s
     deploy:
       resources:
         limits:
-          cpus: "${POSTGRES16_CPUS_LIMIT:-1}"
-          memory: "${POSTGRES16_MEMORY_LIMIT:-1G}"
+          cpus: "${SHARED_PG_CPUS_LIMIT:-1}"
+          memory: "${SHARED_PG_MEMORY_LIMIT:-1G}"
         reservations:
-          cpus: "${POSTGRES16_CPUS_RESERVED:-0.5}"
-          memory: "${POSTGRES16_MEMORY_RESERVED:-512M}"
+          cpus: "${SHARED_PG_CPUS_RESERVED:-0.5}"
+          memory: "${SHARED_PG_MEMORY_RESERVED:-512M}"
     environment:
-      POSTGRES_USER: "${POSTGRES16_USER:-postgres}"
-      POSTGRES_PASSWORD: "${POSTGRES16_PASSWORD:?Set POSTGRES16_PASSWORD in .env — run make setup}"
-      POSTGRES_DB: "${POSTGRES16_DB:-postgres_db}"
+      POSTGRES_USER: "${SHARED_PG_USER:-postgres}"
+      POSTGRES_PASSWORD: "${SHARED_PG_PASSWORD:?Set SHARED_PG_PASSWORD in .env — run make setup}"
+      POSTGRES_DB: "${SHARED_PG_DB:-postgres_db}"
       TZ: "${TZ:-Asia/Ho_Chi_Minh}"
     networks:
       - data_net
     volumes:
       - ./bin/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
       - ./bin/entrypoint.sh:/usr/local/bin/dss-entrypoint.sh:ro
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     logging:
       driver: json-file
       options:

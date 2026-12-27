@@ -51,26 +51,47 @@ Keyboard-driven status, health, and logs UI built with ratatui. It runs the same
 make console    # interactive terminal required
 ```
 
-| Key                | Action                                                       |
-| ------------------ | ------------------------------------------------------------ |
-| `↑`/`↓` or `j`/`k` | Move selection                                               |
-| `/`                | Filter services (`Enter`/`Esc` returns to the list)          |
-| `R`                | Force a status refresh (status also auto-updates)            |
-| `Enter`            | Show details and stop following logs                         |
-| `l`                | Follow live logs (last 200 lines + new); press again to stop |
-| `u` / `s` / `r`    | Up / stop / restart selected stack                           |
-| `d`                | Down selected stack (confirm)                                |
-| `Space`            | Toggle manage selection                                      |
-| `a` / `c`          | Select all / clear the manage selection                      |
-| `m`                | Confirm and apply the manage plan                            |
-| `?`                | Help                                                         |
-| `q`                | Quit                                                         |
+| Key                | Action                                                                     |
+| ------------------ | -------------------------------------------------------------------------- |
+| `↑`/`↓` or `j`/`k` | Move the selection                                                         |
+| `←` / `→`          | Fold / unfold the group                                                    |
+| `Enter`            | Fold or unfold a group. On a service, show Details and stop following logs |
+| `Esc`              | Leave the full-width view, stop its logs, and return to the list           |
+| `l`                | Follow live logs (last 200 lines + new); press again to stop               |
+| `u`                | Start the service                                                          |
+| `s` / `r`          | Stop / restart the service, without a confirm                              |
+| `d`                | Remove the containers of the service and keep its volumes (confirm)        |
+| `o`                | Open the web UI in the browser                                             |
+| `Space`            | Mark the service to start (`+`) or to remove (`-`); press again to unmark  |
+| `a` / `c`          | Mark every visible stopped service to start / clear all marks              |
+| `m`                | Review the marked changes, then run them (confirm)                         |
+| `p`                | Presets: mark the changes that lead to a named stack                       |
+| `/`                | Filter services by name (`Enter`/`Esc` returns to the list)                |
+| `Backspace`        | Delete a character in the filter                                           |
+| `f`                | Show active services only, or all services                                 |
+| `z`                | Zoom Details or Logs to the full width                                     |
+| `R`                | Force a status refresh (status also auto-updates)                          |
+| `?`                | Help                                                                       |
+| `q`                | Quit                                                                       |
+
+The footer lists only the keys that work for the selected row. When the footer is too narrow for all of them, `?` still lists every key.
+
+Marked changes:
+
+- Nothing runs until you press `m` and confirm with `y`. The list shows `+` with "will start" and `-` with "will remove". The header shows the totals.
+- `m` starts the services marked `+` and removes the containers of the services marked `-`. It keeps their volumes. Services without a mark stay as they are.
+- `a` marks only the rows that you can see, so filter first to mark a few services.
+- A preset replaces all marks. It marks its missing services with `+` and every other running service with `-`. It leaves a running backend alone when a service of the preset needs it, such as `postgres` for `litellm`.
+- A mark disappears when the change is done. After a failure the mark stays, so you can press `m` again.
 
 Notes:
 
+- Below 100 columns, the console shows only the list. `Enter` opens Details and `l` opens the logs at full width. `Esc` returns to the list.
+- When a filter, `f`, or a refresh hides the selected service, the selection moves to the nearest one. `s` and `r` then wait until you press an arrow key, `j`, or `k`.
+- When the full-width logs show a service other than the selected one, `u`, `s`, and `r` wait until you press `Esc`.
 - Status refreshes automatically on Docker container events (start, stop, health changes); `R` forces a refresh.
-- `m` shows what will start and stop, then runs it in the background. Compose output appears in the Operations panel.
-- `oauth2-proxy` is a label until `OAUTH2_PROXY_CLIENT_ID` and `OAUTH2_PROXY_CLIENT_SECRET` are set in `oauth2-proxy/.env`. Space, `a`, `u`, and restart leave it unchanged. Stop and down still work.
+- Compose output appears in the Operations panel while an operation runs, and stays there after a failure. After a success, one line shows the result.
+- `oauth2-proxy` is a label until `OAUTH2_PROXY_CLIENT_ID` and `OAUTH2_PROXY_CLIENT_SECRET` are set in `oauth2-proxy/.env`. `Space`, `a`, `u`, and `r` leave it unchanged. `s` and `d` still work.
 - Logs are streamed **unredacted**, exactly like `dss logs` / `docker logs`, and only when you press `l`. Application logs can contain credentials; treat the screen accordingly.
 - Compose output in the Operations panel has values from the root and service `.env` files masked as `***`. Run the matching `cli/target/release/dss` subcommand for the full output.
 

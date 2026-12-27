@@ -28,10 +28,10 @@ services:
       retries: 3
       start_period: 60s
     environment:
-      CONCOURSE_POSTGRES_HOST: "${POSTGRES16_HOST:-postgres}"
+      CONCOURSE_POSTGRES_HOST: "${SHARED_PG_HOST:-postgres}"
       CONCOURSE_POSTGRES_PORT: "5432"
-      CONCOURSE_POSTGRES_USER: "${POSTGRES16_USER:-postgres}"
-      CONCOURSE_POSTGRES_PASSWORD: "${POSTGRES16_PASSWORD:?Set POSTGRES16_PASSWORD in .env — run make setup}"
+      CONCOURSE_POSTGRES_USER: "${SHARED_PG_USER:-postgres}"
+      CONCOURSE_POSTGRES_PASSWORD: "${SHARED_PG_PASSWORD:?Set SHARED_PG_PASSWORD in .env — run make setup}"
       CONCOURSE_POSTGRES_DATABASE: "${CONCOURSE_DB_NAME:-concourse}"
       CONCOURSE_EXTERNAL_URL: "https://${CONCOURSE_HOST:-concourse.${DOMAIN:-sandbox.localhost}}"
       CONCOURSE_ADD_LOCAL_USER: "${CONCOURSE_ADD_LOCAL_USER:-admin:admin}"

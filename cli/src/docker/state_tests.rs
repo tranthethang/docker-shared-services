@@ -22,6 +22,16 @@ fn parses_inspect_lines() {
     assert!(parse_container("too\tshort").is_none());
 }
 
+#[test]
+fn a_stopped_container_has_no_health() {
+    let health = |status: &str| {
+        let line = line("redis", status, "unhealthy", "redis", 137, "always");
+        parse_container(&line).unwrap().health
+    };
+    assert_eq!(health("exited"), "-");
+    assert_eq!(health("running"), "unhealthy");
+}
+
 fn info(status: &str, health: &str, project: &str, completed: bool) -> ContainerInfo {
     ContainerInfo {
         name: "c".into(),

@@ -60,7 +60,7 @@ fn shared_password_overwrites_placeholders_only() {
     write(
         &root,
         ".env",
-        "DSS_SHARED_PASSWORD=\nREDIS_PASSWORD=custom\nPOSTGRES16_PASSWORD=Password102!\n",
+        "DSS_SHARED_PASSWORD=\nREDIS_PASSWORD=custom\nSHARED_PG_PASSWORD=Password102!\n",
     );
     write(
         &root,
@@ -70,7 +70,7 @@ fn shared_password_overwrites_placeholders_only() {
     let pw = fill_shared_password(&root, Some("Strong-Password-123"), false, false).unwrap();
     let root_env = root.join(".env");
     assert_eq!(read_value(&root_env, "DSS_SHARED_PASSWORD").unwrap(), pw);
-    assert_eq!(read_value(&root_env, "POSTGRES16_PASSWORD").unwrap(), pw);
+    assert_eq!(read_value(&root_env, "SHARED_PG_PASSWORD").unwrap(), pw);
     assert_eq!(read_value(&root_env, "REDIS_PASSWORD").unwrap(), "custom");
     let z = root.join("zitadel/.env");
     assert_eq!(read_value(&z, "ZITADEL_ADMIN_PASSWORD").unwrap(), pw);

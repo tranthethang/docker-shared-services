@@ -10,8 +10,8 @@ ______________________________________________________________________
 
 ### Databases
 
-- **Postgres** (PostgreSQL 16) - Default relational database; shared backend for Gitea, Jenkins, Concourse, SonarQube, Zitadel, Inngest, Temporal, Bugsink, Hasura
-- **PgVector** (PostgreSQL 17) - Standalone relational database with vector support; shared backend for Hindsight
+- **Postgres** (PostgreSQL 18) - Default relational database; shared backend for Gitea, Jenkins, Concourse, SonarQube, Zitadel, Inngest, Temporal, Bugsink, Hasura
+- **PgVector** (PostgreSQL 18) - Standalone relational database with vector support; shared backend for Hindsight
 - **MySQL 8** - Relational database with UTF-8 support
 - **MongoDB** - NoSQL document database
 - **Adminer** - Universal database administration interface
@@ -43,7 +43,7 @@ ______________________________________________________________________
 
 ### GraphQL APIs
 
-- **Hasura** - Instant GraphQL API on shared Postgres 16 (`hasura` database)
+- **Hasura** - Instant GraphQL API on shared Postgres 18 (`hasura` database)
 
 ### Agent Memory
 
@@ -60,7 +60,7 @@ ______________________________________________________________________
 
 ### LLM proxy
 
-- **LiteLLM** - OpenAI-compatible proxy and admin UI at `https://litellm.sandbox.localhost` (`/ui`, `/v1`). Uses shared Postgres 16 database `litellm`. `config.yaml` registers no models. Add models and virtual keys in the Admin UI; they stay in Postgres. On an existing Postgres volume, create the database once (in a stack with `SANDBOX_NAME` set, use `docker exec <SANDBOX_NAME>-postgres`): `docker exec postgres psql -U postgres -c "CREATE DATABASE litellm;"`
+- **LiteLLM** - OpenAI-compatible proxy and admin UI at `https://litellm.sandbox.localhost` (`/ui`, `/v1`). Uses shared Postgres 18 database `litellm`. `config.yaml` registers no models. Add models and virtual keys in the Admin UI; they stay in Postgres. On an existing Postgres volume, create the database once (in a stack with `SANDBOX_NAME` set, use `docker exec <SANDBOX_NAME>-postgres`): `docker exec postgres psql -U postgres -c "CREATE DATABASE litellm;"`
 
 ### Observability & Management
 
@@ -81,7 +81,7 @@ Mac **TCP** aliases for the default profile (Postgres, Redis, Mailpit SMTP, and 
 
 | Service            | Access Point                                                                                       | Credentials after `make setup`                                                                      |
 | :----------------- | :------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| Postgres 16        | `localhost:5432`                                                                                   | `postgres` / `DSS_SHARED_PASSWORD`                                                                  |
+| Postgres 18        | `localhost:5432`                                                                                   | `postgres` / `DSS_SHARED_PASSWORD`                                                                  |
 | PgVector           | `localhost:5433` (shared backend for Hindsight)                                                    | `postgres` / `DSS_SHARED_PASSWORD`                                                                  |
 | MySQL 8            | `localhost:3306`                                                                                   | `uid` / `DSS_SHARED_PASSWORD`                                                                       |
 | MongoDB            | `localhost:27017`                                                                                  | `root` / `DSS_SHARED_PASSWORD`                                                                      |
@@ -125,7 +125,7 @@ ______________________________________________________________________
 - **Auth & Gateway**: 4 (host-bridge, oauth2-proxy, Traefik, Zitadel)
 - **CI/CD**: 6 (Act Runner, Concourse, Gitea, Jenkins, SonarQube, Woodpecker)
 - **Cache & Queue**: 5 (Centrifugo, Kafka, Memcached, RabbitMQ, Redis)
-- **Database**: 9 (ChromaDB, MariaDB, MongoDB, MySQL 8, PgVector, PocketBase, Postgres 16, Qdrant, Supabase)
+- **Database**: 9 (ChromaDB, MariaDB, MongoDB, MySQL 8, PgVector, PocketBase, Postgres 18, Qdrant, Supabase)
 - **Dev Tools**: 7 (Appsmith, Gotenberg, Hasura, LibreOffice Writer, Mailpit, Mermaid Live Editor, Verdaccio)
 - **Observability**: 3 (Bugsink, Dozzle, OTel Collector with VictoriaLogs)
 - **Storage**: 2 (Garage, MinIO)

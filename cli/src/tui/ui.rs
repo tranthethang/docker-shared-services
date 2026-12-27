@@ -1,130 +1,119 @@
 //! Drawing. Reads `App` and never changes it.
 
-use super::app::App;
+use super::app::{is_wide, App};
+use super::details::detail_lines;
+use super::footer::footer_line;
+use super::modal::render_modal;
+use super::telemetry::telemetry_bar;
+use super::text::{wrap_all, wrap_line, wrap_tail};
 use super::theme::Theme;
-use super::tree::services_table;
-use super::widgets::{
-    format_bytes, health_style, keycap_line, render_modal, rounded_block, state_dot, telemetry_bar,
-};
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
-use ratatui::style::{Modifier, Style};
-use ratatui::text::{Line, Span};
-use ratatui::widgets::{Paragraph, TableState, Wrap};
+use super::tree::{services_table, TreeRow};
+use super::widgets::rounded_block;
+use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::style::Style;
+use ratatui::text::Line;
+use ratatui::widgets::{Paragraph, TableState};
 use ratatui::Frame;
 
-pub const HELP: &str = "\
-Keyboard controls
+/// The longest service name, "will remove", and the usage fit in this width.
+const MIN_LIST_WIDTH: u16 = 53;
 
-  ↑/↓ or j/k   Move selection
-  ←/→ or Enter Fold / unfold category group
-  /            Filter (Enter or Esc returns to the list)
-  f            Toggle active services only
-  z            Zoom Details / Logs panel
-  o            Open Web UI URL in browser
-  p            Stack Presets picker
-  Enter        Show details and stop following logs
-  l            Follow live logs, or stop following
-  u / d / s / r Up / Down / Stop / Restart selected service
-  R            Refresh status (also automatic on Docker events)
-  Space        Toggle the row in the manage selection
-  a / c        Select all / clear the manage selection
-  m            Apply the manage plan (asks first)
-  ? / q        This help / Quit";
+/// Render lines that already fit the inner width of `area`.
+fn panel(frame: &mut Frame, title: String, lines: Vec<Line<'static>>, area: Rect, theme: &Theme) {
+    let block = rounded_block(title, false, theme);
+    frame.render_widget(Paragraph::new(lines).block(block), area);
+}
 
-fn detail_lines(app: &App) -> Vec<Line<'static>> {
-    let t = &app.theme;
-    if app.log_target.is_some() {
-        return app.logs.iter().map(|l| Line::raw(l.clone())).collect();
-    }
-    let Some(row) = app.selected_row() else {
-        let msg = if app.error.is_empty() {
-            "Select a service or group."
-        } else {
-            app.error.as_str()
-        };
-        return vec![Line::styled(msg.to_string(), Style::new().fg(t.text_muted))];
-    };
-    let mut lines = Vec::new();
-    if let Some(entry) = app.catalog.get(&row.name) {
-        lines.push(Line::from(vec![
-            Span::styled(
-                format!("[{}] ", entry.category),
-                Style::new().fg(t.border_focus).add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(entry.description.clone(), Style::new().fg(t.text_primary)),
-        ]));
-        for url in &entry.web_ui {
-            lines.push(Line::from(vec![
-                Span::styled("Web UI: ", Style::new().fg(t.text_muted)),
-                Span::styled(url.clone(), Style::new().fg(t.green)),
-            ]));
-        }
-    }
-    if let Some(reason) = app.locked.get(&row.name) {
-        lines.push(Line::styled(
-            format!("Label only: {reason}"),
-            Style::new().fg(t.amber),
-        ));
-    }
-    lines.push(Line::from(vec![
-        Span::styled("State: ", Style::new().fg(t.text_muted)),
-        Span::styled(row.state, state_dot(row.state, t).1),
-        Span::styled("  Health: ", Style::new().fg(t.text_muted)),
-        Span::styled(row.health, health_style(row.health, t)),
-        Span::styled(
-            format!(
-                "  Containers: {}/{}",
-                row.running_count, row.container_count
-            ),
-            Style::new().fg(t.text_muted),
-        ),
-    ]));
-    if row.containers.is_empty() {
-        lines.push(Line::styled(
-            "(no containers — stack absent)",
-            Style::new().fg(t.text_muted),
-        ));
+/// Width and height inside the borders of `area`.
+fn inner(area: Rect) -> (usize, usize) {
+    (
+        usize::from(area.width.saturating_sub(2)),
+        usize::from(area.height.saturating_sub(2)),
+    )
+}
+
+/// Why the list is empty and what to press. `None` when it has rows.
+fn empty_message(app: &App) -> Option<String> {
+    let needle = app.filter.trim();
+    if !app.tree_rows().is_empty() {
+        None
+    } else if !app.error.is_empty() {
+        Some(format!("{} Press R to retry.", app.error))
+    } else if app.rows.is_empty() {
+        Some("Loading services…".into())
+    } else if needle.is_empty() {
+        Some("No service is running. Press f to show all services.".into())
+    } else if app.active_only {
+        Some(format!(
+            "No running service matches \"{needle}\". Press / to edit the filter, or f to show all services."
+        ))
     } else {
-        lines.push(Line::styled(
-            "Container                 CPU    MEM     Image",
-            Style::new().fg(t.text_muted).add_modifier(Modifier::BOLD),
-        ));
-        for c in &row.containers {
-            let (cpu, mem) = app
-                .stats
-                .get(&c.name)
-                .map(|s| {
-                    (
-                        format!("{:4.1}%", s.cpu_pct),
-                        format_bytes(s.mem_used_bytes),
-                    )
-                })
-                .unwrap_or_else(|| ("  —  ".into(), "—".into()));
-            lines.push(Line::raw(format!(
-                "{:<24} {:>5}  {:>6}  {}",
-                c.name, cpu, mem, c.image
-            )));
-        }
+        Some(format!(
+            "No service matches \"{needle}\". Press / to edit the filter."
+        ))
     }
-    lines
 }
 
-/// Show the last lines that fit, so the newest output stays visible.
-fn tail(lines: Vec<Line<'static>>, height: u16) -> Vec<Line<'static>> {
-    let keep = usize::from(height.saturating_sub(2));
-    let skip = lines.len().saturating_sub(keep);
-    lines.into_iter().skip(skip).collect()
+/// Draw the service list, or the reason why it is empty.
+fn render_services(frame: &mut Frame, app: &App, area: Rect) {
+    let t = &app.theme;
+    let block = rounded_block(" Services ", !app.filter_mode, t);
+    if let Some(message) = empty_message(app) {
+        let color = if app.error.is_empty() {
+            t.text_muted
+        } else {
+            t.red
+        };
+        let line = Line::styled(message, Style::new().fg(color));
+        let lines = wrap_line(&line, usize::from(block.inner(area).width));
+        frame.render_widget(Paragraph::new(lines).block(block), area);
+        return;
+    }
+    let selected = app.selected_tree_row().map(|_| app.selected);
+    let mut state = TableState::default().with_selected(selected);
+    frame.render_stateful_widget(services_table(app, selected).block(block), area, &mut state);
 }
 
-fn panel(
-    title: String,
-    lines: Vec<Line<'static>>,
-    area: Rect,
-    theme: &Theme,
-) -> Paragraph<'static> {
-    Paragraph::new(tail(lines, area.height))
-        .wrap(Wrap { trim: false })
-        .block(rounded_block(title, false, theme))
+fn render_details(frame: &mut Frame, app: &App, area: Rect) {
+    let title = match (&app.log_target, app.selected_tree_row()) {
+        (Some(target), _) => format!(" Logs · {target} "),
+        (None, Some(TreeRow::Service { index })) => format!(" Details · {} ", app.rows[index].name),
+        (None, Some(TreeRow::Group { category, .. })) => format!(" Details · {category} "),
+        (None, None) => " Details ".into(),
+    };
+    let (width, height) = inner(area);
+    let lines = if app.log_target.is_some() {
+        wrap_tail(app.logs.iter(), width, height)
+    } else {
+        wrap_all(&detail_lines(app), width)
+    };
+    panel(frame, title, lines, area, &app.theme);
+}
+
+/// Large while an operation runs and after a failure, so the Compose error stays visible.
+fn large_operations(app: &App) -> bool {
+    app.busy || app.last_op.as_ref().is_some_and(|(ok, _)| !ok)
+}
+
+fn ops_height(app: &App) -> Constraint {
+    if large_operations(app) {
+        Constraint::Percentage(38)
+    } else {
+        Constraint::Length(u16::from(app.last_op.is_some()))
+    }
+}
+
+fn render_operations(frame: &mut Frame, app: &App, area: Rect) {
+    let t = &app.theme;
+    if large_operations(app) {
+        let (width, height) = inner(area);
+        let lines = wrap_tail(app.ops.iter(), width, height);
+        panel(frame, " Operations ".into(), lines, area, t);
+    } else if let Some((_, result)) = &app.last_op {
+        let line = Paragraph::new(format!(" {result}"));
+        let style = Style::new().bg(t.surface_base).fg(t.text_primary);
+        frame.render_widget(line.style(style), area);
+    }
 }
 
 pub fn draw(frame: &mut Frame, app: &App) {
@@ -137,7 +126,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
         Constraint::Length(1),
     ])
     .split(frame.area());
-    frame.render_widget(telemetry_bar(app), outer[0]);
+    frame.render_widget(telemetry_bar(app, outer[0].width), outer[0]);
     let active_tag = if app.active_only {
         " [active only]"
     } else {
@@ -154,123 +143,38 @@ pub fn draw(frame: &mut Frame, app: &App) {
         Paragraph::new(filter).style(Style::new().fg(t.text_muted)),
         outer[1],
     );
-    let ops_constraint = if app.busy {
-        Constraint::Percentage(38)
+    let wide = is_wide(frame.area().width);
+    let column = if wide && !app.zoom_details {
+        let list = (outer[2].width * 44 / 100).max(MIN_LIST_WIDTH);
+        let main = Layout::horizontal([Constraint::Length(list), Constraint::Min(0)]);
+        let [left, right] = main.areas(outer[2]);
+        render_services(frame, app, left);
+        right
     } else {
-        Constraint::Length(5)
-    };
-    let side_area = if app.zoom_details {
         outer[2]
+    };
+    let [top, bottom] = Layout::vertical([Constraint::Min(5), ops_height(app)]).areas(column);
+    if wide || app.zoom_details {
+        render_details(frame, app, top);
     } else {
-        let main = Layout::default()
-            .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(44), Constraint::Percentage(56)])
-            .split(outer[2]);
-        let mut state = TableState::default().with_selected(Some(app.selected));
-        frame.render_stateful_widget(services_table(app), main[0], &mut state);
-        main[1]
-    };
-    let side = Layout::vertical([Constraint::Min(5), ops_constraint]).split(side_area);
-    let title = match (&app.log_target, app.selected_row()) {
-        (Some(target), _) => format!(" Logs · {target} "),
-        (None, Some(r)) => format!(" Details · {} ", r.name),
-        (None, None) => " Details ".into(),
-    };
-    frame.render_widget(panel(title, detail_lines(app), side[0], t), side[0]);
-    let ops = app.ops.iter().map(|l| Line::raw(l.clone())).collect();
-    frame.render_widget(panel(" Operations ".into(), ops, side[1], t), side[1]);
+        render_services(frame, app, top);
+    }
+    render_operations(frame, app, bottom);
     let busy = if app.busy { " ⏳" } else { "" };
     frame.render_widget(
         Paragraph::new(format!(" {}{busy}", app.status)).style(Style::new().fg(t.text_muted)),
         outer[3],
     );
-    let footer = keycap_line(
-        &[
-            ("q", "Quit"),
-            ("?", "Help"),
-            ("/", "Filter"),
-            ("f", "Active"),
-            ("z", "Zoom"),
-            ("o", "Open"),
-            ("p", "Presets"),
-            ("u", "Up"),
-            ("d", "Down"),
-            ("s", "Stop"),
-            ("l", "Logs"),
-            ("m", "Manage"),
-        ],
-        t,
-    );
+    let footer = footer_line(app, outer[4].width);
     frame.render_widget(
         Paragraph::new(footer).style(Style::new().bg(t.surface_elevated)),
         outer[4],
     );
     if let Some(m) = &app.modal {
-        render_modal(frame, m, HELP, t);
+        render_modal(frame, app, m);
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::super::app::Modal;
-    use super::*;
-    use ratatui::backend::TestBackend;
-    use ratatui::Terminal;
-
-    fn render(app: &App, width: u16, height: u16) -> String {
-        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-        terminal.draw(|f| draw(f, app)).unwrap();
-        terminal
-            .backend()
-            .buffer()
-            .content()
-            .iter()
-            .map(|c| c.symbol())
-            .collect()
-    }
-
-    #[test]
-    fn draws_the_empty_dashboard_without_a_terminal() {
-        for (w, h) in [(120, 36), (100, 24)] {
-            let text = render(&App::new(), w, h);
-            assert!(
-                text.contains("Docker Shared Services")
-                    && text.contains("Services")
-                    && text.contains("Operations")
-            );
-        }
-    }
-
-    #[test]
-    fn draws_telemetry_presets_and_zoom() {
-        let mut app = App::new();
-        app.on_msg(super::super::app::Msg::Capacity(
-            crate::docker::stats::DockerCapacity {
-                ncpu: 4,
-                mem_total_bytes: 8 * 1024 * 1024 * 1024,
-            },
-        ));
-        app.zoom_details = true;
-        let zoomed = render(&app, 120, 36);
-        assert!(zoomed.contains("8.0G") && !zoomed.contains("MEM / CPU"));
-        app.modal = Some(Modal::Presets { selected: 0 });
-        let modal_text = render(&app, 120, 36);
-        assert!(modal_text.contains("Stack Presets") && modal_text.contains("Core Infra"));
-    }
-
-    #[test]
-    fn help_modal_lists_the_keys() {
-        let mut app = App::new();
-        app.modal = Some(Modal::Help);
-        let text = render(&app, 100, 24);
-        assert!(text.contains("Keyboard controls") && text.contains("Apply the manage plan"));
-    }
-
-    #[test]
-    fn tail_keeps_the_newest_lines() {
-        let lines: Vec<Line> = (0..10).map(|i| Line::raw(i.to_string())).collect();
-        let kept = tail(lines, 5);
-        assert_eq!(kept.len(), 3);
-        assert_eq!(kept[2].to_string(), "9");
-    }
-}
+#[path = "ui_tests.rs"]
+mod tests;

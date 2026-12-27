@@ -13,14 +13,14 @@ How the `dss` binary in `cli/` is split into modules, and how to add one. Each r
 | `cli/src/env/`           | `.env` files, secrets, the shared password, validation, Dozzle users.             |
 | `cli/src/docker/`        | `Runner` trait, compose commands, readiness gates, container state, log follower. |
 | `cli/src/commands.rs`    | Subcommand bodies. `cleanup.rs` holds the destructive ones.                       |
-| `cli/src/tui/`           | ratatui dashboard: state (`app.rs`), keys, drawing (`ui.rs`), worker operations.  |
+| `cli/src/tui/`           | ratatui dashboard: state (`app.rs`, `cursor.rs`, `manage.rs`), keys, drawing (`ui.rs` and its panels), worker operations. |
 | `cli/src/package/`       | `make package` exporter and wizard.                                               |
 | `cli/src/repo_rules.rs`  | Test-only checks that read the Compose files. See [quality-gate.md](quality-gate.md). |
 
 Rules:
 
 - Docker calls go through the `Runner` trait in `cli/src/docker/mod.rs`, so tests use a fake runner. **Review only.**
-- `app.rs` and `keys.rs` in `tui/`, and `package/wizard.rs`, hold no terminal or Docker calls, so unit tests need no terminal. **Review only.**
+- `app.rs`, `cursor.rs`, `manage.rs`, and `keys.rs` in `tui/`, and `package/wizard.rs`, hold no terminal or Docker calls, so unit tests need no terminal. **Review only.**
 - Code that runs while the dashboard owns the screen never prints to stdout. Send lines to a callback. **Review only.**
 - Do not add `tokio` or `bollard`. Docker runs through `std::process::Command`, `std::thread`, and `mpsc`. **Review only.**
 - Crates: `clap`, `ratatui`, `crossterm`, `serde`, `serde_json`, `rand`, `base64`, `hmac`, `sha2`, `bcrypt`. Ask before adding another. **Review only.**

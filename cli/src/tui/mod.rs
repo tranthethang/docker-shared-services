@@ -1,9 +1,16 @@
 //! ratatui dashboard: terminal setup, the event loop, and worker threads.
 
 pub mod app;
+mod cursor;
+mod details;
+mod footer;
 mod keys;
+mod manage;
+mod modal;
 mod ops;
 pub mod presets;
+mod telemetry;
+mod text;
 pub mod theme;
 pub mod tree;
 mod ui;
@@ -177,6 +184,8 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<Stdout>>) -> Result<(), S
     let mut logs: Option<LogFollower> = None;
     let mut quit = apply(app.on_start(), &tx, &mut logs);
     while !quit {
+        let size = terminal.size().map_err(|e| e.to_string())?;
+        app.resize(size.width, size.height);
         terminal
             .draw(|f| ui::draw(f, &app))
             .map_err(|e| e.to_string())?;

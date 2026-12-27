@@ -182,7 +182,7 @@ mod tests {
             "legacy",
             &[
                 (".env", ""),
-                ("postgres/.env", "POSTGRES16_PASSWORD=Password102!\n"),
+                ("postgres/.env", "SHARED_PG_PASSWORD=Password102!\n"),
             ],
         );
         assert!(!validate_env(&root, Some("postgres")));

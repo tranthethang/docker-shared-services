@@ -4,6 +4,8 @@ use crate::catalog::{self, Catalog};
 use crate::docker::state::{ContainerInfo, ServiceStatus};
 use crate::docker::stats::{ContainerStat, DiskUsage, DockerCapacity};
 use crate::stack::ROOT_ENV_FILE;
+use crate::tui::cursor::RowId;
+use crate::tui::manage::Change;
 use crate::tui::theme::Theme;
 use crate::tui::tree::{build_tree, TreeRow};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -13,6 +15,8 @@ use std::time::{Duration, Instant};
 pub const LOG_MAX_LINES: usize = 2000;
 const OPS_MAX_LINES: usize = 200;
 const CPU_HISTORY_MAX: usize = 16;
+/// From this width on, Details is beside the list.
+const WIDE_COLUMNS: u16 = 100;
 const EVENT_DEBOUNCE: Duration = Duration::from_millis(300);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -66,16 +70,24 @@ pub enum Msg {
     DockerEvent,
 }
 
+/// Whether the list and Details fit side by side.
+pub fn is_wide(width: u16) -> bool {
+    width >= WIDE_COLUMNS
+}
+
 #[derive(Default)]
 pub struct App {
     pub rows: Vec<ServiceStatus>,
     pub locked: BTreeMap<String, String>,
     pub filter: String,
     pub filter_mode: bool,
+    /// Index of the selected row. `cursor.rs` derives it from `selected_id`.
     pub selected: usize,
-    pub manage: BTreeSet<String>,
-    pub(super) manage_dirty: bool,
-    pub(super) manage_ready: bool,
+    pub(super) selected_id: Option<RowId>,
+    /// The app moved the selection, so `s` and `r` wait for a movement key.
+    pub(super) must_move: bool,
+    /// Marked changes by service name. `m` runs them.
+    pub pending: BTreeMap<String, Change>,
     pub busy: bool,
     pub(super) refreshing: bool,
     pub(super) refresh_again: bool,
@@ -95,7 +107,14 @@ pub struct App {
     pub cpu_history: VecDeque<f64>,
     pub collapsed: BTreeSet<String>,
     pub active_only: bool,
+    /// Details or Logs uses the full width. Below 100 columns, this replaces the list.
     pub zoom_details: bool,
+    /// Whether the last operation worked, and its message.
+    pub last_op: Option<(bool, String)>,
+    /// Terminal width and height. The event loop sets it.
+    pub size: (u16, u16),
+    /// First visible line of a modal that is higher than the screen.
+    pub modal_scroll: usize,
 }
 
 impl App {
@@ -105,8 +124,18 @@ impl App {
             catalog: catalog::load_catalog(),
             domain: catalog::root_domain(Path::new(ROOT_ENV_FILE)),
             theme: Theme::from_env(),
+            size: (80, 24),
             ..Self::default()
         }
+    }
+
+    pub fn resize(&mut self, width: u16, height: u16) {
+        // Followed logs stay on the screen when the second column disappears.
+        if is_wide(self.size.0) && !is_wide(width) && self.log_target.is_some() {
+            self.zoom_details = true;
+        }
+        self.size = (width, height);
+        self.scroll_modal(0);
     }
 
     pub fn tree_rows(&self) -> Vec<TreeRow> {
@@ -117,27 +146,6 @@ impl App {
             &self.filter,
             self.active_only,
         )
-    }
-
-    pub fn selected_tree_row(&self) -> Option<TreeRow> {
-        self.tree_rows().get(self.selected).cloned()
-    }
-
-    pub fn visible(&self) -> Vec<&ServiceStatus> {
-        self.tree_rows()
-            .into_iter()
-            .filter_map(|row| match row {
-                TreeRow::Service { index } => self.rows.get(index),
-                TreeRow::Group { .. } => None,
-            })
-            .collect()
-    }
-
-    pub fn selected_row(&self) -> Option<&ServiceStatus> {
-        match self.selected_tree_row() {
-            Some(TreeRow::Service { index }) => self.rows.get(index),
-            _ => None,
-        }
     }
 
     pub fn service_stats(&self, row: &ServiceStatus) -> (f64, u64) {
@@ -152,13 +160,6 @@ impl App {
         self.stats
             .values()
             .fold((0.0, 0), |(c, m), s| (c + s.cpu_pct, m + s.mem_used_bytes))
-    }
-
-    pub(super) fn selected_name(&self) -> Option<String> {
-        self.selected_row().map(|r| r.name.clone())
-    }
-    pub(super) fn clamp(&mut self) {
-        self.selected = self.selected.min(self.tree_rows().len().saturating_sub(1));
     }
 
     pub(super) fn push_ops(&mut self, line: String) {
@@ -223,8 +224,9 @@ impl App {
             Msg::OpsDone { ok, message } => {
                 self.busy = false;
                 self.status = message.clone();
-                self.push_ops(format!("{} {message}", if ok { "✅" } else { "❌" }));
-                self.manage_dirty = false;
+                let result = format!("{} {message}", if ok { "✅" } else { "❌" });
+                self.push_ops(result.clone());
+                self.last_op = Some((ok, result));
                 self.request_refresh()
             }
             Msg::Log(line) => {
@@ -240,61 +242,8 @@ impl App {
             }
         }
     }
-
-    fn apply_statuses(
-        &mut self,
-        result: Result<(Vec<ServiceStatus>, BTreeMap<String, String>), String>,
-    ) -> Vec<Effect> {
-        self.refreshing = false;
-        let keep = self.selected_name();
-        match result {
-            Ok((rows, locked)) => {
-                self.error.clear();
-                self.rows = rows;
-                self.locked = locked;
-                if !self.manage_ready || !self.manage_dirty {
-                    self.manage = self
-                        .rows
-                        .iter()
-                        .filter(|r| r.running_count > 0 && !self.locked.contains_key(&r.name))
-                        .map(|r| r.name.clone())
-                        .collect();
-                    self.manage_ready = true;
-                }
-                if !self.busy && self.log_target.is_none() {
-                    self.status = format!("Loaded {} services", self.rows.len());
-                }
-            }
-            Err(message) => {
-                self.rows.clear();
-                self.status = message.clone();
-                self.push_ops(message.clone());
-                self.error = message;
-            }
-        }
-        if let Some(name) = keep {
-            if let Some(i) = self.tree_rows().iter().position(|t| match t {
-                TreeRow::Service { index } => self.rows.get(*index).is_some_and(|r| r.name == name),
-                TreeRow::Group { .. } => false,
-            }) {
-                self.selected = i;
-            }
-        } else if let Some(i) = self
-            .tree_rows()
-            .iter()
-            .position(|t| matches!(t, TreeRow::Service { .. }))
-        {
-            self.selected = i;
-        }
-        self.clamp();
-        if std::mem::take(&mut self.refresh_again) {
-            self.request_refresh()
-        } else {
-            vec![]
-        }
-    }
 }
 
 #[cfg(test)]
 #[path = "app_tests.rs"]
-mod tests;
+pub(super) mod tests;
