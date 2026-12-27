@@ -565,7 +565,9 @@
     "category": "Workflow & Automation",
     "description": "Temporal durable workflow engine with its web UI.",
     "containers": [
+      "temporal-schema-setup",
       "temporal",
+      "temporal-create-namespace",
       "temporal-ui"
     ],
     "web_ui": [
