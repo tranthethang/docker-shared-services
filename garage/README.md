@@ -3,7 +3,7 @@
 Replacement for the retired MinIO service. [Garage](https://garagehq.deuxfleurs.fr/) is an
 S3-compatible object store; deployed here in single-node mode (`replication_factor = 1`).
 
-- Image: `dxflrs/garage:v2.4.1` (latest stable, pinned — never `:latest`)
+- Image: `dxflrs/garage:v2.6.0` (latest stable, pinned — never `:latest`)
 - Ports (internal to network): `3900` S3 API · `3901` RPC · `3902` static website hosting · `3903` admin API/metrics (no host ports exposed)
 - Traefik: `https://s3.garage.sandbox.localhost` (S3 API), `https://admin.garage.sandbox.localhost` (admin API)
 - Config: directory mount `./config` → `/etc/garage` (`GARAGE_CONFIG_FILE=/etc/garage/garage.toml`)
@@ -68,7 +68,7 @@ S3-compatible object store; deployed here in single-node mode (`replication_fact
 
 ## CLI cheat sheet
 
-All admin work goes through `docker exec garage /garage ...` (Garage v2.4.1).
+All admin work goes through `docker exec garage /garage ...` (Garage v2.6.0).
 Equivalent helper: `./scripts/cli.sh <subcommand> …` (same argv after `/garage`).
 
 > **Do not** bind-mount a single file to `/etc/garage.toml`. Under OrbStack that path is

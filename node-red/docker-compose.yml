@@ -8,7 +8,7 @@ services:
       - "traefik.http.routers.node-red.entrypoints=web"
       - "traefik.http.services.node-red.loadbalancer.server.port=1880"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}node-red
-    image: nodered/node-red:4.0.9
+    image: nodered/node-red:4.1.12
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
       resources:

@@ -39,7 +39,7 @@ services:
       - "traefik.http.routers.victorialogs.rule=Host(`${VICTORIALOGS_HOSTNAME:-victorialogs.${DOMAIN:-sandbox.localhost}}`)"
       - "traefik.http.routers.victorialogs.entrypoints=web"
       - "traefik.http.services.victorialogs.loadbalancer.server.port=9428"
-    image: victoriametrics/victoria-logs:${VICTORIALOGS_VERSION:-v1.56.0}
+    image: victoriametrics/victoria-logs:${VICTORIALOGS_VERSION:-v1.57.0}
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}victorialogs
     restart: ${RESTART_POLICY:-unless-stopped}
     command:
@@ -71,7 +71,7 @@ services:
   # Health for both containers above: neither image has a shell or HTTP client.
   otel-collector-probe:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}otel-collector-probe
-    image: curlimages/curl:8.22.0
+    image: curlimages/curl:8.24.0
     entrypoint: ["sleep", "infinity"]
     network_mode: "service:otel-collector"
     restart: "${RESTART_POLICY:-unless-stopped}"

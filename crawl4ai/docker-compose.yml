@@ -2,7 +2,7 @@ services:
   # Named volumes mount root-owned; fix ownership before appuser (uid 999) starts.
   crawl4ai-volume-init:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}crawl4ai-volume-init
-    image: alpine:3.21
+    image: alpine:3.25.1
     restart: "no"
     user: "0:0"
     volumes:

@@ -472,7 +472,8 @@
     "category": "Admin UI",
     "description": "Web UI for managing Docker containers, images, and volumes.",
     "containers": [
-      "portainer"
+      "portainer",
+      "portainer-probe"
     ],
     "web_ui": [
       "https://portainer.{domain}"

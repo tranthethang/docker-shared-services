@@ -8,7 +8,7 @@ services:
       - "traefik.http.routers.jenkins.entrypoints=web"
       - "traefik.http.services.jenkins.loadbalancer.server.port=8080"
     # Pin LTS patch (was floating lts-alpine channel tag).
-    image: jenkins/jenkins:2.580.1-lts-alpine
+    image: jenkins/jenkins:2.580.3-lts-alpine
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}jenkins
     restart: "${RESTART_POLICY:-unless-stopped}"
     ports:

@@ -3,7 +3,7 @@ services:
   # are visible on the host but often ENOENT inside dxflrs/garage distroless (exec + healthcheck).
   garage-config-init:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}garage-config-init
-    image: alpine:3.21
+    image: alpine:3.25.1
     restart: "no"
     volumes:
       - ./config/garage.toml:/src/garage.toml:ro
@@ -17,9 +17,9 @@ services:
 
   garage:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}garage
-    # dxflrs/garage v2.4.1 — latest stable release (Sep 2026).
+    # dxflrs/garage v2.6.0 — pinned stable release.
     # Pin explicitly; do NOT use ":latest" for a storage backend.
-    image: dxflrs/garage:v2.4.1
+    image: dxflrs/garage:v2.6.0
     restart: "${RESTART_POLICY:-unless-stopped}"
     depends_on:
       garage-config-init:
