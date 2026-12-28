@@ -22,31 +22,33 @@ fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// A random password with a lowercase, uppercase, digit, and special character.
+/// A random password starting and ending with lowercase, containing uppercase, digit, and special.
 pub fn generate_password(length: usize) -> String {
     let length = length.max(PASSWORD_MIN_LENGTH);
-    let pools: [&str; 4] = [
-        "abcdefghijklmnopqrstuvwxyz",
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-        "0123456789",
-        PASSWORD_SPECIALS,
-    ];
+    let lower = "abcdefghijklmnopqrstuvwxyz";
+    let upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    let digits = "0123456789";
+    let pools: [&str; 4] = [lower, upper, digits, PASSWORD_SPECIALS];
     let all: Vec<char> = pools.iter().flat_map(|p| p.chars()).collect();
+    let pick = |pool: &str, rng: &mut rand::rngs::ThreadRng| {
+        pool.chars().nth(rng.gen_range(0..pool.len())).unwrap()
+    };
     let mut rng = rand::thread_rng();
-    let mut chars: Vec<char> = pools
-        .iter()
-        .map(|p| p.chars().nth(rng.gen_range(0..p.len())).unwrap())
-        .collect();
-    while chars.len() < length {
-        chars.push(all[rng.gen_range(0..all.len())]);
+    let first = pick(lower, &mut rng);
+    let last = pick(lower, &mut rng);
+    let mut middle: Vec<char> = vec![
+        pick(upper, &mut rng),
+        pick(digits, &mut rng),
+        pick(PASSWORD_SPECIALS, &mut rng),
+    ];
+    while middle.len() < length - 2 {
+        middle.push(all[rng.gen_range(0..all.len())]);
     }
-    chars.shuffle(&mut rng);
-    let special = |c: &char| PASSWORD_SPECIALS.contains(*c);
-    if special(&chars[0]) {
-        // Avoid a leading special character such as "-", which a CLI parses as a flag.
-        let idx = chars.iter().position(|c| !special(c)).unwrap();
-        chars.swap(0, idx);
-    }
+    middle.shuffle(&mut rng);
+    let mut chars = Vec::with_capacity(length);
+    chars.push(first);
+    chars.extend(middle);
+    chars.push(last);
     chars.into_iter().collect()
 }
 
@@ -132,12 +134,15 @@ mod tests {
     }
 
     #[test]
-    fn generated_password_is_strong_and_does_not_lead_with_special() {
-        for _ in 0..50 {
-            let p = generate_password(32);
-            assert_eq!(p.len(), 32);
-            assert_eq!(validate_password_strength(&p), None, "{p}");
-            assert!(!PASSWORD_SPECIALS.contains(p.chars().next().unwrap()));
+    fn generated_password_is_strong_and_bounded_by_lowercase() {
+        for len in [PASSWORD_MIN_LENGTH, 32] {
+            for _ in 0..50 {
+                let p = generate_password(len);
+                assert_eq!(p.len(), len);
+                assert_eq!(validate_password_strength(&p), None, "{p}");
+                assert!(p.chars().next().unwrap().is_ascii_lowercase(), "{p}");
+                assert!(p.chars().last().unwrap().is_ascii_lowercase(), "{p}");
+            }
         }
         assert_eq!(generate_password(3).len(), PASSWORD_MIN_LENGTH);
     }

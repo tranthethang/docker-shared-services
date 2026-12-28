@@ -26,7 +26,7 @@ fn root_env_legacy_password_is_replaced_by_a_generated_one() {
     write(&root, ".env", "DSS_SHARED_PASSWORD=Password102!\n");
     let p = resolve_password(&root, None, None).unwrap();
     assert_ne!(p, "Password102!");
-    assert_eq!(p.len(), 32);
+    assert_eq!(p.len(), PASSWORD_MIN_LENGTH);
 }
 
 #[test]

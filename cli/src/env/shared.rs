@@ -5,6 +5,7 @@ use super::tables::*;
 use super::{env_path, error, get_services, read_value, set_value, success, warning};
 use crate::config::{
     validate_password_strength, INVALID_PASSWORD_VALUES, LEGACY_PLACEHOLDER_PASSWORD,
+    PASSWORD_MIN_LENGTH,
 };
 use std::fs;
 use std::path::Path;
@@ -176,7 +177,7 @@ pub fn resolve_password(
         }
         return Ok(existing);
     }
-    Ok(generate_password(32))
+    Ok(generate_password(PASSWORD_MIN_LENGTH))
 }
 
 fn should_overwrite(key: &str, current: Option<&str>, force: bool) -> bool {
