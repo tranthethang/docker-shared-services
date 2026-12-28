@@ -104,6 +104,16 @@ docker logs temporal-schema-setup
 docker logs temporal-create-namespace   # when the default namespace is missing
 ```
 
+### Data store major upgrades
+
+The stack runs `redis:8.12.2-alpine`, `mongo:9.0.9`, `mariadb:11.8.10`, `apache/kafka:4.4.0`, and `adminer:6.3.4`. Back up existing volumes before starting the new images. A volume written by the new version must not go back to the previous image.
+
+- **Redis (`8.12.2-alpine`):** Run `BGSAVE`, stop the container, and copy the `/data` volume contents (`appendonlydir/`, `dump.rdb`, and `redis.runtime.conf`) outside the repo before upgrading. `redis.runtime.conf` holds the password, so keep mode `600`.
+- **MongoDB (`9.0.9`):** Upgrade only from MongoDB 8.0 or 8.3 (direct upgrade from 7.0 is unsupported). After starting 9.0 on an existing volume with no active index builds, run `db.adminCommand({ setFeatureCompatibilityVersion: "9.0", confirm: true })` against `admin`.
+- **MariaDB (`11.8.10`):** MariaDB 11.8 changes default charset to `utf8mb4` and default Unicode collation to `uca1400_ai_ci`, which can cause `ERROR 1267` when comparing legacy `utf8` tables with new ones. This stack keeps `--character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci`. Existing volumes with system-versioned tables take longer to upgrade because timestamps extend to `2106-02-07`.
+- **Kafka (`4.4.0`):** `KAFKA_LOG_DIRS` is set to `/var/lib/kafka/data` so data persists in the `kafka_data` volume (without it, Kafka 4.4 defaults to `/tmp/kafka-logs`). The healthcheck calls `/opt/kafka/bin/kafka-topics.sh` because the image sets no `PATH` for it. `kafka-ui` stays on `v0.7.2` and reports version `1.0-UNKNOWN` for Kafka 4.4, while broker, topic, and message views work.
+- **Adminer (`6.3.4`):** Version 6 refuses servers that accept any password (such as Postgres `trust` or MariaDB `unix_socket`). The shared databases require password authentication over `data_net`.
+
 ### Zitadel session cookie secret
 
 `zitadel-login` needs `ZITADEL_SESSION_COOKIE_SECRET`. An existing `zitadel/.env` does not have the key, and `dss up --service zitadel` stops until it is set.
