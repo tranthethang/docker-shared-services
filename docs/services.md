@@ -31,7 +31,7 @@ ______________________________________________________________________
 
 - **Gitea** - Git service with version control
 - **Jenkins** - Pipeline automation and CI/CD
-- **Concourse** - Container-native CI system. The web UI runs, but the worker does not start without privileged mode, so builds do not run
+- **Concourse** - Container-native CI system. It does not run in this repo: the worker needs privileged mode, and without it the container restarts in a loop, so builds do not run
 - **Act Runner** - GitHub Actions runner for Gitea
 - **SonarQube** - Code quality analysis
 

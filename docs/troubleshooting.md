@@ -122,9 +122,9 @@ Compare each value with `.env.example` in the same directory. Back up the `zitad
 
 Qdrant supports an upgrade of one minor version at a time. A volume from v1.18 must start on the latest v1.19 patch, then on the latest v1.20 patch, then on v1.21.0. Change the tag in `qdrant/docker-compose.yml` for each step and run `cli/target/release/dss up --service qdrant`. See the [Qdrant upgrade guide](https://qdrant.tech/documentation/upgrades/).
 
-### Concourse builds do not run
+### Concourse restarts and builds do not run
 
-The log shows `can't initialize iptables table`. The Concourse worker needs privileged mode to change iptables. This repo does not set `privileged: true`, because a privileged container has root access to the Docker host. The web UI runs, but the worker does not start, so builds do not run.
+The log shows `can't initialize iptables table`. The Concourse worker needs privileged mode to change iptables. This repo does not set `privileged: true`, because a privileged container has root access to the Docker host. The worker therefore does not start. `concourse quickstart` runs the web UI and the worker in one container, so the web UI stops with it. The container restarts in a loop, and builds do not run.
 
 ### Out of memory
 
