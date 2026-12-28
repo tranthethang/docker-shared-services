@@ -104,7 +104,11 @@ fn fill_secrets_generates_each_kind_and_keeps_set_values() {
         "garage/.env",
         "GARAGE_RPC_SECRET=\nGARAGE_ADMIN_TOKEN=keep\n",
     );
-    write(&root, "zitadel/.env", "ZITADEL_MASTERKEY=\n");
+    write(
+        &root,
+        "zitadel/.env",
+        "ZITADEL_MASTERKEY=\nZITADEL_SESSION_COOKIE_SECRET=\n",
+    );
     write(
         &root,
         "supabase/.env",
@@ -122,6 +126,7 @@ fn fill_secrets_generates_each_kind_and_keeps_set_values() {
     assert_eq!(get("garage", "GARAGE_RPC_SECRET").len(), 64);
     assert_eq!(get("garage", "GARAGE_ADMIN_TOKEN"), "keep");
     assert_eq!(get("zitadel", "ZITADEL_MASTERKEY").len(), 32);
+    assert_eq!(get("zitadel", "ZITADEL_SESSION_COOKIE_SECRET").len(), 64);
     assert_eq!(get("supabase", "ANON_KEY").split('.').count(), 3);
     assert!(!get("bugsink", "BUGSINK_SECRET_KEY").is_empty());
     assert_eq!(get("litellm", "LITELLM_SALT_KEY").len(), 64);

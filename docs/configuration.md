@@ -144,7 +144,7 @@ Services communicate using container names on the network where both endpoints a
 
 ```bash
 # Postgres 18 - the default shared DB backend (gitea, jenkins, concourse,
-# sonarqube, zitadel, inngest, temporal, bugsink, hasura all connect here by default)
+# sonarqube, zitadel, inngest, temporal, bugsink, hasura, litellm all connect here by default)
 postgres://postgres:<DSS_SHARED_PASSWORD>@postgres:5432/mydb
 
 # PgVector - Postgres 18 + vector extension; shared backend for Hindsight

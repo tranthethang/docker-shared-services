@@ -10,7 +10,7 @@ ______________________________________________________________________
 
 ### Databases
 
-- **Postgres** (PostgreSQL 18) - Default relational database; shared backend for Gitea, Jenkins, Concourse, SonarQube, Zitadel, Inngest, Temporal, Bugsink, Hasura
+- **Postgres** (PostgreSQL 18) - Default relational database; shared backend for Gitea, Jenkins, Concourse, SonarQube, Zitadel, Inngest, Temporal, Bugsink, Hasura, LiteLLM
 - **PgVector** (PostgreSQL 18) - Standalone relational database with vector support; shared backend for Hindsight
 - **MySQL 8** - Relational database with UTF-8 support
 - **MongoDB** - NoSQL document database

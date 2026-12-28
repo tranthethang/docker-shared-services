@@ -76,6 +76,16 @@ The shared `postgres` and `pgvector` services run PostgreSQL 18.
 - A data volume from PostgreSQL 16 or 17 does not start on PostgreSQL 18. The server prints an error and exits, and Docker restarts the container in a loop. The data files do not change.
 - An existing `.env` needs each `POSTGRES16_*` key renamed to `SHARED_PG_*`, in the root file and in each service directory. `make setup` does not rename keys or copy the old values.
 
+### A service database does not exist
+
+`postgres/bin/init.sh` creates the service databases only when the Postgres volume is empty. On an older volume, a new database such as `bugsink` can be missing. The service then restarts in a loop, and its log shows `database "bugsink" does not exist`. Create the database once:
+
+```bash
+docker exec postgres psql -U postgres -c 'CREATE DATABASE bugsink;'
+```
+
+The service connects on its next restart.
+
 ### Temporal server images
 
 The `temporal` service runs `temporalio/server`, `temporalio/admin-tools`, and `temporalio/ui`. An existing `.env` keeps `latest`, because `make setup` does not change old values. Update these keys by hand:
