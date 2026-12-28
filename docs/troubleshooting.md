@@ -94,6 +94,38 @@ docker logs temporal-schema-setup
 docker logs temporal-create-namespace   # when the default namespace is missing
 ```
 
+### Zitadel session cookie secret
+
+`zitadel-login` needs `ZITADEL_SESSION_COOKIE_SECRET`. An existing `zitadel/.env` does not have the key, and `dss up --service zitadel` stops until it is set.
+
+```bash
+make setup    # adds the key and generates a value
+```
+
+Users sign in to the Login UI again after the upgrade.
+
+### Image versions in an existing .env
+
+`make setup` does not change old values, so an existing `.env` keeps the old image version. Update these keys by hand, or delete them to use the default in the Compose file:
+
+| Key                      | File                                |
+| ------------------------ | ----------------------------------- |
+| `HASURA_VERSION`         | `.env` and `hasura/.env`            |
+| `LITELLM_IMAGE`          | `litellm/.env`                      |
+| `OAUTH2_PROXY_VERSION`   | `oauth2-proxy/.env`                 |
+| `VICTORIALOGS_VERSION`   | `.env` and `otel/.env`              |
+| `ZITADEL_VERSION`        | `zitadel/.env`                      |
+
+Compare each value with `.env.example` in the same directory. Back up the `zitadel` database before you start a newer Zitadel.
+
+### Upgrade an existing Qdrant volume
+
+Qdrant supports an upgrade of one minor version at a time. A volume from v1.18 must start on the latest v1.19 patch, then on the latest v1.20 patch, then on v1.21.0. Change the tag in `qdrant/docker-compose.yml` for each step and run `cli/target/release/dss up --service qdrant`. See the [Qdrant upgrade guide](https://qdrant.tech/documentation/upgrades/).
+
+### Concourse builds do not run
+
+The log shows `can't initialize iptables table`. The Concourse worker needs privileged mode to change iptables. This repo does not set `privileged: true`, because a privileged container has root access to the Docker host. The web UI runs, but the worker does not start, so builds do not run.
+
 ### Out of memory
 
 ```bash
