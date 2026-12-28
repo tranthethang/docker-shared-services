@@ -114,6 +114,34 @@ The stack runs `redis:8.12.2-alpine`, `mongo:9.0.9`, `mariadb:11.8.10`, `apache/
 - **Kafka (`4.4.0`):** `KAFKA_LOG_DIRS` is set to `/var/lib/kafka/data` so data persists in the `kafka_data` volume (without it, Kafka 4.4 defaults to `/tmp/kafka-logs`). The healthcheck calls `/opt/kafka/bin/kafka-topics.sh` because the image sets no `PATH` for it. `kafka-ui` stays on `v0.7.2` and reports version `1.0-UNKNOWN` for Kafka 4.4, while broker, topic, and message views work.
 - **Adminer (`6.3.4`):** Version 6 refuses servers that accept any password (such as Postgres `trust` or MariaDB `unix_socket`). The shared databases require password authentication over `data_net`.
 
+### Verdaccio 7 authentication (`_auth` fails)
+
+Verdaccio 7.2.0 accepts only Bearer tokens (`_authToken`) for package requests. An `.npmrc` that uses legacy Basic `_auth` fails:
+
+- Direct package requests return HTTP `401` with `bad username/password, access denied`.
+- `npm` prints `E401` and `Unable to authenticate, your authentication token seems to be invalid.`
+
+Remove the `_auth` line and log in again against the registry URL to store an `_authToken`:
+
+```bash
+npm login --auth-type=legacy --registry=http://127.0.0.1:4873/
+```
+
+See the [Verdaccio 6 to 7 migration guide](https://verdaccio.org/blog/2026/09/27/verdaccio-6-to-7-migration).
+
+### Centrifugo v6 configuration
+
+Centrifugo runs `centrifugo/centrifugo:v6.10.6`. The host-side `.env` keys (`JWT_SIGNING_KEY`, `CENTRIFUGO_API_KEY`, `CENTRIFUGO_ALLOWED_ORIGINS`) stay the same, and `centrifugo/docker-compose.yml` maps them to the v6 container-side environment variables:
+
+- `CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY` (from `JWT_SIGNING_KEY`)
+- `CENTRIFUGO_CLIENT_TOKEN_USER_ID_CLAIM` (`user_id`)
+- `CENTRIFUGO_HTTP_API_KEY` (from `CENTRIFUGO_API_KEY`)
+- `CENTRIFUGO_ADMIN_ENABLED` (`false`)
+- `CENTRIFUGO_CLIENT_ALLOWED_ORIGINS` (from `CENTRIFUGO_ALLOWED_ORIGINS`)
+- `CENTRIFUGO_HEALTH_ENABLED` (`true`)
+
+If you use a custom `centrifugo/config.json`, rewrite it to the v6 nested layout (`client.allowed_origins`, `client.token.user_id_claim`, `admin.enabled`, `health.enabled`) and keep secrets out of the file. See the [Centrifugo v6 migration guide](https://centrifugal.dev/docs/getting-started/migration_v6).
+
 ### Zitadel session cookie secret
 
 `zitadel-login` needs `ZITADEL_SESSION_COOKIE_SECRET`. An existing `zitadel/.env` does not have the key, and `dss up --service zitadel` stops until it is set.

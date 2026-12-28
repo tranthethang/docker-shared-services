@@ -55,7 +55,7 @@ ______________________________________________________________________
 
 ### Developer Tools
 
-- **Verdaccio** - Private npm registry at `https://verdaccio.sandbox.localhost`; host package managers use `http://127.0.0.1:4873/`, and containers on `backend_net` use `http://verdaccio:4873/`. Log in as `admin` with the shared password. Set comma-separated `VERDACCIO_GITHUB_SCOPES`, `VERDACCIO_GITLAB_SCOPES`, and `VERDACCIO_INTERNAL_SCOPES` to route package scopes to those uplinks.
+- **Verdaccio** - Private npm registry at `https://verdaccio.sandbox.localhost`; host package managers use `http://127.0.0.1:4873/`, and containers on `backend_net` use `http://verdaccio:4873/`. Package clients need a Bearer `_authToken` from `npm login --auth-type=legacy --registry=http://127.0.0.1:4873/` as `admin` with the shared password (legacy `_auth` fails on Verdaccio 7). Set comma-separated `VERDACCIO_GITHUB_SCOPES`, `VERDACCIO_GITLAB_SCOPES`, and `VERDACCIO_INTERNAL_SCOPES` to route package scopes to those uplinks.
 - **LibreOffice Writer** - Headless UNO document runtime (no app code) for document automation: `127.0.0.1:2002` on the host, `libreoffice-writer:2002` on `backend_net`. Ships Vietnamese fonts, UI language, and spell-check. See [libreoffice-writer/README.md](../libreoffice-writer/README.md).
 
 ### LLM proxy
