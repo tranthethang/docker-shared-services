@@ -8,7 +8,7 @@ services:
       - "traefik.http.routers.bugsink.entrypoints=web"
       - "traefik.http.services.bugsink.loadbalancer.server.port=8000"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}bugsink
-    image: bugsink/bugsink:2.6.1
+    image: bugsink/bugsink:2.7.3
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
       resources:

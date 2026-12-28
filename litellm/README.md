@@ -1,7 +1,7 @@
 # LiteLLM (OpenAI-compatible proxy)
 
 [LiteLLM](https://docs.litellm.ai/) proxy with admin UI. The pinned image is
-`ghcr.io/berriai/litellm:v1.111.0` (set `LITELLM_IMAGE` in `.env`; do not use `latest` or
+`ghcr.io/berriai/litellm:v1.115.1` (set `LITELLM_IMAGE` in `.env`; do not use `latest` or
 `main-stable`).
 
 `config.yaml` registers no models and no virtual keys. Add both in the Admin UI after
