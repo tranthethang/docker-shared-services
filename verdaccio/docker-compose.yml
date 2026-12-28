@@ -1,7 +1,7 @@
 services:
   verdaccio:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}verdaccio
-    image: verdaccio/verdaccio:6.10.5
+    image: verdaccio/verdaccio:7.2.0
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
       resources:
