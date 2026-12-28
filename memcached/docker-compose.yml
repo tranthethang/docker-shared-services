@@ -1,7 +1,7 @@
 services:
   memcached:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}memcached
-    image: memcached:1.6.39-alpine
+    image: memcached:1.6.47-alpine
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
       resources:
@@ -20,7 +20,7 @@ services:
         max-size: "10m"
         max-file: "3"
     healthcheck:
-      test: ["CMD", "memcached-tool", "localhost", "stats"]
+      test: ["CMD-SHELL", "printf 'version\\r\\nquit\\r\\n' | nc -w 2 127.0.0.1 11211 | grep -q VERSION"]
       interval: 10s
       timeout: 5s
       retries: 5

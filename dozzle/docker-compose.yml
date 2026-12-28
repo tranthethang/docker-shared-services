@@ -7,7 +7,7 @@ services:
       - "traefik.http.routers.dozzle.entrypoints=web"
       - "traefik.http.services.dozzle.loadbalancer.server.port=8080"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}dozzle
-    image: amir20/dozzle:v10.6
+    image: amir20/dozzle:v10.10
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
       resources:
@@ -27,7 +27,7 @@ services:
       - traefik_proxy
       - dozzle_docker
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      test: ["CMD", "/dozzle", "healthcheck"]
       interval: 30s
       timeout: 5s
       retries: 3

@@ -1,7 +1,7 @@
 services:
   oauth2-proxy:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}oauth2-proxy
-    image: quay.io/oauth2-proxy/oauth2-proxy:${OAUTH2_PROXY_VERSION:-v7.12.0}
+    image: quay.io/oauth2-proxy/oauth2-proxy:${OAUTH2_PROXY_VERSION:-v7.15.6}
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
       resources:
@@ -68,7 +68,7 @@ services:
 
   oauth2-proxy-probe:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}oauth2-proxy-probe
-    image: curlimages/curl:8.22.0
+    image: curlimages/curl:8.24.0
     entrypoint: ["sleep", "infinity"]
     network_mode: "service:oauth2-proxy"
     restart: "${RESTART_POLICY:-unless-stopped}"

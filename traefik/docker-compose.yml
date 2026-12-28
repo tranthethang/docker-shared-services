@@ -1,6 +1,6 @@
 services:
   traefik:
-    image: "traefik:v3.7"
+    image: "traefik:v3.8"
     container_name: "${SANDBOX_NAME:+${SANDBOX_NAME}-}traefik"
     labels:
       - "traefik.enable=true"
