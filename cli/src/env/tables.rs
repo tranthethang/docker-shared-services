@@ -160,10 +160,7 @@ pub const SHARED_PASSWORD_KEYS: Table<&[&str]> = &[
     ("redis", &["REDIS_PASSWORD"]),
     ("sonarqube", &["SHARED_PG_PASSWORD"]),
     ("supabase", &["POSTGRES_PASSWORD", "DASHBOARD_PASSWORD"]),
-    (
-        "temporal",
-        &["SHARED_PG_PASSWORD", "TEMPORAL_S3_SECRET_KEY"],
-    ),
+    ("temporal", &["SHARED_PG_PASSWORD"]),
     ("verdaccio", &["VERDACCIO_PASSWORD"]),
     ("zitadel", &["ZITADEL_ADMIN_PASSWORD", "SHARED_PG_PASSWORD"]),
 ];

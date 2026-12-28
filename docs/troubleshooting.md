@@ -76,6 +76,24 @@ The shared `postgres` and `pgvector` services run PostgreSQL 18.
 - A data volume from PostgreSQL 16 or 17 does not start on PostgreSQL 18. The server prints an error and exits, and Docker restarts the container in a loop. The data files do not change.
 - An existing `.env` needs each `POSTGRES16_*` key renamed to `SHARED_PG_*`, in the root file and in each service directory. `make setup` does not rename keys or copy the old values.
 
+### Temporal server images
+
+The `temporal` service runs `temporalio/server`, `temporalio/admin-tools`, and `temporalio/ui`. An existing `.env` keeps `latest`, because `make setup` does not change old values. Update these keys by hand:
+
+- In the root `.env` and in `temporal/.env`, set `TEMPORAL_VERSION=1.33.0` and `TEMPORAL_UI_VERSION=2.61.0`.
+- In the root `.env`, remove `TEMPORAL_DB`.
+- In `temporal/.env`, remove `DB`, every `TEMPORAL_ARCHIVAL_*` key, and every `TEMPORAL_S3_*` key.
+- In `temporal/.env`, add `TEMPORAL_NAMESPACE_RETENTION=24h`. The value needs a unit.
+
+`temporal-schema-setup` creates the `temporal` and `temporal_visibility` databases when they are missing, and updates the schema of existing ones. `temporal-create-namespace` then creates the `default` namespace when it is missing. Both containers exit with code 0 and run again on each `dss up`.
+
+When Temporal does not start, read the schema log first:
+
+```bash
+docker logs temporal-schema-setup
+docker logs temporal-create-namespace   # when the default namespace is missing
+```
+
 ### Out of memory
 
 ```bash

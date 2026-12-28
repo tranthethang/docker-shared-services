@@ -76,7 +76,7 @@ Below is the mapping for all container services in the repository:
 | **realtime**                | Realtime Sync Server      |       ❌        |      ✅       |     ✅     | Realtime engine; DB on data_net                      |
 | **supabase-meta**           | Postgres Metadata API     |       ❌        |      ✅       |     ✅     | Metadata API; DB on data_net                         |
 | **supabase-db**             | Supabase Database         |       ❌        |      ❌       |     ✅     | data_net only; Supabase services join it             |
-| **temporal**                | Temporal Core Engine      |       ❌        |      ✅       |     ✅     | Internal gRPC server + PostgreSQL on data_net        |
+| **temporal**                | Temporal Core Engine      |       ❌        |      ✅       |     ✅     | Internal gRPC server + PostgreSQL on data_net; one-shot `temporal-schema-setup` (data_net) and `temporal-create-namespace` (backend_net) |
 | **temporal-ui**             | Temporal Web UI           |       ✅        |      ✅       |     ❌     | Traefik Web UI + Temporal server                     |
 | **woodpecker-server**       | CI Server & UI            |       ✅        |      ✅       |     ❌     | Traefik Web UI + agent communication                 |
 | **woodpecker-socket-proxy** | Docker Socket Proxy       |       ❌        |      ❌       |     ❌     | Agent-only Docker API on internal woodpecker_docker  |
