@@ -32,7 +32,8 @@ Zitadel stores its schema in the `zitadel` database inside the shared `postgres`
 - **Traefik TLS**: Traefik terminates TLS for `zitadel.sandbox.localhost`.
 - **API Upstream (h2c)**: Non-login paths go to container port `8080` with scheme `h2c` (required for Console / gRPC).
 - **Login UI Upstream**: `/ui/v2/login` (and `/`) go to `zitadel-login` on port `3000`.
-- **Images**: API and Login must share the same `ZITADEL_VERSION` (default `v4.16.3`).
+- **Images**: API and Login must share the same `ZITADEL_VERSION` (default `v4.23.2`).
+- **Login session cookie**: `zitadel-login` signs it with `ZITADEL_SESSION_COOKIE_SECRET` from `zitadel/.env`. `make setup` generates it. When you change it, users sign in to the Login UI again.
 
 ## Optional Caching (Redis)
 

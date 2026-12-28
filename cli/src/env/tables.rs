@@ -30,7 +30,10 @@ pub const VALIDATION_RULES: Table<&[&str]> = &[
     ("traefik", &["TRAEFIK_DASHBOARD_AUTH"]),
     ("verdaccio", &["VERDACCIO_PASSWORD"]),
     ("woodpecker", &["WOODPECKER_AGENT_SECRET"]),
-    ("zitadel", &["ZITADEL_MASTERKEY"]),
+    (
+        "zitadel",
+        &["ZITADEL_MASTERKEY", "ZITADEL_SESSION_COOKIE_SECRET"],
+    ),
 ];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -91,7 +94,13 @@ pub const AUTO_SECRETS: Table<&[(&str, Method, usize)]> = &[
         "woodpecker",
         &[("WOODPECKER_AGENT_SECRET", Method::Hex, 32)],
     ),
-    ("zitadel", &[("ZITADEL_MASTERKEY", Method::Hex, 16)]),
+    (
+        "zitadel",
+        &[
+            ("ZITADEL_MASTERKEY", Method::Hex, 16),
+            ("ZITADEL_SESSION_COOKIE_SECRET", Method::Hex, 32),
+        ],
+    ),
 ];
 
 /// Values treated as "still the repo default" and safe to overwrite.

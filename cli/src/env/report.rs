@@ -158,7 +158,7 @@ mod tests {
                 (".env", ""),
                 (
                     "zitadel/.env",
-                    "ZITADEL_MASTERKEY=abc\nZITADEL_ADMIN_PASSWORD=weakpass\n",
+                    "ZITADEL_MASTERKEY=abc\nZITADEL_SESSION_COOKIE_SECRET=abc\nZITADEL_ADMIN_PASSWORD=weakpass\n",
                 ),
             ],
         );
@@ -169,7 +169,7 @@ mod tests {
                 (".env", ""),
                 (
                     "zitadel/.env",
-                    "ZITADEL_MASTERKEY=abc\nZITADEL_ADMIN_PASSWORD=Strong-Password-123\n",
+                    "ZITADEL_MASTERKEY=abc\nZITADEL_SESSION_COOKIE_SECRET=abc\nZITADEL_ADMIN_PASSWORD=Strong-Password-123\n",
                 ),
             ],
         );

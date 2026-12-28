@@ -1,7 +1,7 @@
 services:
   zitadel:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}zitadel
-    image: ghcr.io/zitadel/zitadel:${ZITADEL_VERSION:-v4.16.3}
+    image: ghcr.io/zitadel/zitadel:${ZITADEL_VERSION:-v4.23.2}
     # root so first-instance bootstrap can write login-client.pat into the shared volume
     user: "0"
     command: start-from-init --masterkeyFromEnv
@@ -77,7 +77,7 @@ services:
 
   zitadel-login:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}zitadel-login
-    image: ghcr.io/zitadel/zitadel-login:${ZITADEL_VERSION:-v4.16.3}
+    image: ghcr.io/zitadel/zitadel-login:${ZITADEL_VERSION:-v4.23.2}
     user: "0"
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
@@ -92,6 +92,8 @@ services:
       - ZITADEL_API_URL=http://zitadel:8080
       - NEXT_PUBLIC_BASE_PATH=/ui/v2/login
       - ZITADEL_SERVICE_USER_TOKEN_FILE=/machinekey/login-client.pat
+      # Signs the Login UI session cookie (32 characters or more)
+      - ZITADEL_SESSION_COOKIE_SECRET=${ZITADEL_SESSION_COOKIE_SECRET:?Set ZITADEL_SESSION_COOKIE_SECRET in .env — run make setup}
       # Host must match EXTERNALDOMAIN or API returns "Instance not found"
       - CUSTOM_REQUEST_HEADERS=Host:${ZITADEL_HOSTNAME:-zitadel.${DOMAIN:-sandbox.localhost}},X-Forwarded-Proto:https
     volumes:
