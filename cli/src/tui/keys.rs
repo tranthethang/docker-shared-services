@@ -223,12 +223,6 @@ impl App {
             self.status = self.moved_message();
             return vec![];
         }
-        if matches!(kind, OpKind::Up | OpKind::Restart) {
-            if let Some(reason) = self.locked.get(&name) {
-                self.status = format!("{name} is label only: {reason}");
-                return vec![];
-            }
-        }
         let plan = Plan::Single(name.clone(), kind);
         if kind == OpKind::Down {
             let body = format!("Remove the containers of {name}? The volumes stay.");

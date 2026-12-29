@@ -83,25 +83,6 @@ pub fn check_prerequisites(root: &Path, arg: Option<&str>) -> bool {
     problems.is_empty()
 }
 
-fn auth_line(env: &Path) -> String {
-    let enabled = read_value(env, "AUTH_ENABLED")
-        .unwrap_or_else(|| "false".into())
-        .to_lowercase();
-    let middleware = read_value(env, "AUTH_MIDDLEWARE").unwrap_or_default();
-    let middleware = middleware.trim();
-    let effective = if middleware.is_empty() {
-        AUTH_GATEWAY_MIDDLEWARE_OFF
-    } else {
-        middleware
-    };
-    let state = if AUTH_GATEWAY_MIDDLEWARES_ON.contains(&effective) {
-        "on"
-    } else {
-        "off"
-    };
-    format!("  AUTH gateway: {state} (AUTH_ENABLED={enabled}, AUTH_MIDDLEWARE={effective})")
-}
-
 /// Print the configured info vars for each service that has a `.env`.
 pub fn show_summary(root: &Path, arg: Option<&str>) {
     println!(
@@ -131,9 +112,6 @@ pub fn show_summary(root: &Path, arg: Option<&str>) {
                 }
                 lines.iter().for_each(|l| println!("  {l}"));
             }
-        }
-        if AUTH_OPT_IN_UI_SERVICES.contains(&s.as_str()) {
-            println!("{}", auth_line(&env));
         }
         println!();
     }
@@ -200,20 +178,5 @@ mod tests {
         assert!(!check_prerequisites(&none, Some("redis")));
         let no_svc = tree("nosvc", &[(".env", "")]);
         assert!(!check_prerequisites(&no_svc, Some("redis")));
-    }
-
-    #[test]
-    fn auth_line_reports_gateway_state() {
-        let root = tree(
-            "auth",
-            &[(
-                "qdrant/.env",
-                "AUTH_ENABLED=TRUE\nAUTH_MIDDLEWARE=auth-admin\n",
-            )],
-        );
-        assert!(auth_line(&root.join("qdrant/.env")).contains("AUTH gateway: on"));
-        let off = tree("authoff", &[("qdrant/.env", "A=1\n")]);
-        assert!(auth_line(&off.join("qdrant/.env"))
-            .contains("off (AUTH_ENABLED=false, AUTH_MIDDLEWARE=auth-none)"));
     }
 }

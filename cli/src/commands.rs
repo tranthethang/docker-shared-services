@@ -5,7 +5,7 @@ use crate::config::active_services;
 use crate::docker::compose::{compose_with, ensure_networks, validate_all};
 use crate::docker::oneshot::wait_until_oneshots_done;
 use crate::docker::readiness::ensure_dependencies_ready;
-use crate::docker::{label_only_reason, shutdown_queue, startup_queue, Docker};
+use crate::docker::{shutdown_queue, startup_queue, Docker};
 use crate::env::{self, report, shared};
 use crate::{info, stack};
 use std::io::{self, BufRead, IsTerminal, Write};
@@ -61,16 +61,8 @@ fn check_service(service: &str) -> Res {
     ))
 }
 
-fn refuse_unconfigured(service: &str, action: &str) -> Res {
-    match label_only_reason(&root(), service) {
-        Some(reason) => Err(format!("Cannot {action} {service}: {reason}")),
-        None => Ok(()),
-    }
-}
-
 /// Start `service`: prerequisites, networks, backends, then the service.
 pub fn start_service(service: &str) -> Res {
-    refuse_unconfigured(service, "start")?;
     if !report::check_prerequisites(&root(), Some(service)) {
         return Err(format!(
             "Cannot start {service}: prerequisite checks failed."
@@ -111,10 +103,7 @@ pub fn service_action(service: &str, action: Action) -> Res {
         Action::Up => start_service(service),
         Action::Down => run_simple(service, "down", "Stopping and removing", "down"),
         Action::Stop => run_simple(service, "stop", "Stopping", "stopped"),
-        Action::Restart => {
-            refuse_unconfigured(service, "restart")?;
-            run_simple(service, "restart", "Restarting", "restarted")
-        }
+        Action::Restart => run_simple(service, "restart", "Restarting", "restarted"),
         Action::Logs => {
             say(&format!(
                 "ℹ️  Displaying logs for {service} (press Ctrl+C to exit)..."

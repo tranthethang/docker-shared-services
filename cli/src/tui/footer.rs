@@ -38,19 +38,16 @@ fn item(key: &'static str, label: &str) -> Item {
 /// Keys for a service, most important first.
 fn service_items(app: &App, row: &ServiceStatus, wide: bool) -> Vec<Item> {
     let mut out = Vec::new();
-    let locked = app.locked.contains_key(&row.name);
     let running = row.running_count > 0;
     let following = app.log_target.is_some();
     if !app.busy && !app.logs_hide_selection() {
-        if row.state != "running" && !locked {
+        if row.state != "running" {
             out.push(item("u", "Start"));
         }
         // After the app moved the selection, `s` and `r` wait for a movement key.
         if running && !app.must_move {
             out.push(item("s", "Stop"));
-            if !locked {
-                out.push(item("r", "Restart"));
-            }
+            out.push(item("r", "Restart"));
         }
     }
     if following {
@@ -61,9 +58,7 @@ fn service_items(app: &App, row: &ServiceStatus, wide: bool) -> Vec<Item> {
     if following || (!wide && !app.zoom_details) {
         out.push(item("Enter", "Details"));
     }
-    if !locked {
-        out.push(item("Space", "Mark"));
-    }
+    out.push(item("Space", "Mark"));
     let entry = app.catalog.get(&row.name);
     if entry.is_some_and(|e| !e.web_ui.is_empty()) {
         out.push(item("o", "Open"));
@@ -166,13 +161,11 @@ mod tests {
             &["[s] Stop", "[r] Restart", "[l] Logs", "[Space] Mark"]
         ));
         assert!(lacks(&app, &["[u]", "[o]", "[m]", "[c]"]));
-        select_service(&mut app, "hindsight");
+        select_service(&mut app, "hasura");
         assert!(has(&app, &["[u] Start", "[o] Open"]));
         assert!(lacks(&app, &["[s]", "[r]", "[l]", "[d]"]));
         app.on_key(key(' '));
         assert!(has(&app, &["[m] Review 1 change ", "[c] Clear"]));
-        select_service(&mut app, "oauth2-proxy");
-        assert!(lacks(&app, &["[u]", "[r]", "[Space]"]));
         select_service(&mut app, "postgres");
         app.on_key(key('k'));
         assert!(has(&app, &["[Enter] Fold"]) && lacks(&app, &["[s]", "[Space]"]));
@@ -234,7 +227,7 @@ mod tests {
             .map(|k| if k.trim().is_empty() { "/" } else { k.trim() })
             .collect();
         let mut seen: BTreeSet<&str> = ["?", "q", "Backspace"].into();
-        for name in ["postgres", "redis", "hindsight"] {
+        for name in ["postgres", "redis", "hasura"] {
             for moved in [false, true] {
                 let mut app = loaded();
                 select_service(&mut app, name);

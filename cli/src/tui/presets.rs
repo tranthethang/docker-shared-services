@@ -22,13 +22,7 @@ pub const PRESETS: &[Preset] = &[
         name: "AI Dev",
         summary: "Vector stores, LLM proxy, and web crawler",
         services: &[
-            "traefik",
-            "pgvector",
-            "qdrant",
-            "chromadb",
-            "litellm",
-            "crawl4ai",
-            "hindsight",
+            "traefik", "pgvector", "qdrant", "chromadb", "litellm", "crawl4ai",
         ],
     },
     Preset {

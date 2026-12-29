@@ -92,23 +92,16 @@ Notes:
 - When the full-width logs show a service other than the selected one, `u`, `s`, and `r` wait until you press `Esc`.
 - Status refreshes automatically on Docker container events (start, stop, health changes); `R` forces a refresh.
 - Compose output appears in the Operations panel while an operation runs, and stays there after a failure. After a success, one line shows the result.
-- `oauth2-proxy` is a label until `OAUTH2_PROXY_CLIENT_ID` and `OAUTH2_PROXY_CLIENT_SECRET` are set in `oauth2-proxy/.env`. `Space`, `a`, `u`, and `r` leave it unchanged. `s` and `d` still work.
 - Logs are streamed **unredacted**, exactly like `dss logs` / `docker logs`, and only when you press `l`. Application logs can contain credentials; treat the screen accordingly.
 - Compose output in the Operations panel has values from the root and service `.env` files masked as `***`. Run the matching `cli/target/release/dss` subcommand for the full output.
 
 Without an interactive terminal, the dashboard prints a message and exits. Use `cli/target/release/dss up --service <name>`, `cli/target/release/dss ps`, or `cli/target/release/dss --help` instead. Every Makefile target builds the binary with `cargo` first. Without `cargo`, Make stops with an install hint.
 
-### Opt-in UI auth (oauth2-proxy)
+### New keys in `.env.example`
 
 ```bash
-cli/target/release/dss up --service oauth2-proxy
-cli/target/release/dss env summary         # AUTH gateway on/off per candidate UI
 cli/target/release/dss env merge-missing   # add keys from .env.example missing in .env
-# Enable for one UI: edit <service>/.env → AUTH_ENABLED=true, AUTH_MIDDLEWARE=auth-default
-cli/target/release/dss up --service mermaid-live-editor
 ```
-
-See [configuration.md](configuration.md#opt-in-oidc-ui-authentication) and [oauth2-proxy/README.md](../oauth2-proxy/README.md).
 
 ### Docker Compose Direct
 

@@ -5,7 +5,7 @@ use crate::config::active_services;
 use crate::docker::compose::{compose_with, ensure_networks};
 use crate::docker::oneshot::wait_until_oneshots_done;
 use crate::docker::readiness::ensure_dependencies_ready;
-use crate::docker::{label_only_reason, Runner};
+use crate::docker::Runner;
 use crate::env::{assignments, report::prerequisite_problems};
 use std::fs;
 use std::path::Path;
@@ -120,18 +120,6 @@ fn start_one(runner: &dyn Runner, service: &str, say: &dyn Fn(&str)) -> bool {
 fn single(runner: &dyn Runner, service: &str, kind: OpKind, say: &dyn Fn(&str)) -> OpResult {
     if !active_services().contains(&service) {
         return fail(format!("Unknown service: {service}"));
-    }
-    if matches!(kind, OpKind::Up | OpKind::Restart) {
-        if let Some(reason) = label_only_reason(Path::new("."), service) {
-            return fail(format!(
-                "Cannot {} {service}: {reason}",
-                if kind == OpKind::Up {
-                    "start"
-                } else {
-                    "restart"
-                }
-            ));
-        }
     }
     let (ok, done, failed) = match kind {
         OpKind::Up => {
@@ -250,7 +238,7 @@ mod tests {
     }
 
     #[test]
-    fn unknown_service_and_label_only_fail_without_docker() {
+    fn unknown_service_fails_without_docker() {
         struct Never;
         impl Runner for Never {
             fn run(&self, _: &[String]) -> crate::docker::Output {
@@ -262,11 +250,5 @@ mod tests {
         }
         let r = run_plan(&Plan::Single("nope".into(), OpKind::Up), &Never, &|_| {});
         assert!(!r.ok && r.message.contains("Unknown service"));
-        let r = run_plan(
-            &Plan::Single("oauth2-proxy".into(), OpKind::Up),
-            &Never,
-            &|_| {},
-        );
-        assert!(!r.ok && r.message.contains("Cannot start oauth2-proxy"));
     }
 }

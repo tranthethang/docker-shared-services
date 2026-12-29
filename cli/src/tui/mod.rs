@@ -19,7 +19,7 @@ pub mod widgets;
 use crate::docker::follow::{EventWatcher, LogFollower};
 use crate::docker::state::list_service_statuses;
 use crate::docker::stats::{collect_capacity, collect_disk_usage, collect_stats};
-use crate::docker::{label_only_reason, Docker};
+use crate::docker::Docker;
 use app::{App, Effect, Msg};
 use crossterm::event::{self, Event, KeyEventKind};
 use crossterm::terminal::{
@@ -28,9 +28,7 @@ use crossterm::terminal::{
 use crossterm::ExecutableCommand;
 use ratatui::backend::CrosstermBackend;
 use ratatui::Terminal;
-use std::collections::BTreeMap;
 use std::io::{stdout, IsTerminal, Stdout};
-use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::Arc;
@@ -73,16 +71,7 @@ fn restore() {
 
 fn refresh(tx: Sender<Msg>) {
     thread::spawn(move || {
-        let result = list_service_statuses(&Docker).map(|rows| {
-            let locked: BTreeMap<String, String> = rows
-                .iter()
-                .filter_map(|r| {
-                    label_only_reason(Path::new("."), &r.name).map(|why| (r.name.clone(), why))
-                })
-                .collect();
-            (rows, locked)
-        });
-        let _ = tx.send(Msg::Statuses(result));
+        let _ = tx.send(Msg::Statuses(list_service_statuses(&Docker)));
     });
 }
 

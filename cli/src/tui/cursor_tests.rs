@@ -7,8 +7,7 @@ use crate::tui::footer::footer_line;
 use crossterm::event::KeyCode;
 
 fn refresh(app: &mut App) {
-    let (rows, locked) = (app.rows.clone(), app.locked.clone());
-    app.on_msg(Msg::Statuses(Ok((rows, locked))));
+    app.on_msg(Msg::Statuses(Ok(app.rows.clone())));
 }
 
 fn filter(app: &mut App, text: &str) {
@@ -98,12 +97,12 @@ fn full_width_logs_of_another_service_block_the_operations() {
 #[test]
 fn the_nearest_service_in_the_full_list_is_selected() {
     let mut app = loaded();
-    select_service(&mut app, "oauth2-proxy");
+    select_service(&mut app, "host-bridge");
     app.on_key(key('f'));
     assert_eq!((name(&app), app.must_move), ("postgres", true));
     let mut app = loaded();
     select_service(&mut app, "postgres");
-    filter(&mut app, "h"); // oauth2-proxy and hindsight match
+    filter(&mut app, "h"); // host-bridge and hasura match
     let first = name(&app).to_string();
     assert_eq!(app.visible()[0].name, first);
 }
@@ -119,11 +118,11 @@ fn active_only_keeps_a_running_service() {
 fn the_selection_returns_after_a_failed_refresh() {
     let mut app = loaded();
     select_service(&mut app, "redis");
-    let (rows, locked) = (app.rows.clone(), app.locked.clone());
+    let rows = app.rows.clone();
     app.on_msg(Msg::Statuses(Err("Cannot reach Docker".into())));
     app.on_key(key('j'));
     assert!(app.selected_row().is_none() && app.on_key(key('s')).is_empty());
-    app.on_msg(Msg::Statuses(Ok((rows, locked))));
+    app.on_msg(Msg::Statuses(Ok(rows)));
     assert_eq!((name(&app), app.must_move), ("redis", false));
 }
 

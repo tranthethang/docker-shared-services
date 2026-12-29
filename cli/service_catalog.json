@@ -221,17 +221,6 @@
       "Supabase DB - localhost:5434"
     ]
   },
-  "hindsight": {
-    "category": "AI & Search",
-    "description": "MCP agent memory service (API plus control-plane UI) on PgVector.",
-    "containers": [
-      "hindsight"
-    ],
-    "web_ui": [
-      "https://hindsight-ui.{domain}"
-    ],
-    "info": []
-  },
   "inngest": {
     "category": "Workflow & Automation",
     "description": "Event-driven background jobs and durable workflows (dev server UI).",
@@ -404,20 +393,6 @@
       "Node-RED - https://node-red.{domain}"
     ]
   },
-  "oauth2-proxy": {
-    "category": "Auth & Gateway",
-    "description": "Opt-in Traefik login gateway for any OIDC issuer.",
-    "containers": [
-      "oauth2-proxy",
-      "oauth2-proxy-probe"
-    ],
-    "web_ui": [
-      "https://auth.{domain}"
-    ],
-    "info": [
-      "oauth2-proxy (auth gateway) - https://auth.{domain} (Traefik only; needs OIDC client)"
-    ]
-  },
   "otel": {
     "category": "Observability",
     "description": "Central app logs: OTel Collector and VictoriaLogs.",
@@ -436,7 +411,7 @@
   },
   "pgvector": {
     "category": "Database",
-    "description": "PostgreSQL 18 with the pgvector extension; backend for Hindsight.",
+    "description": "Standalone PostgreSQL 18 with the pgvector extension.",
     "containers": [
       "pgvector"
     ],

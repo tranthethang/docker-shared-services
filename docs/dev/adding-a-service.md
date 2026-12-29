@@ -33,7 +33,6 @@ labels:
 
 - Every service with `traefik.enable=true` carries the `sandbox.stack` label, because Traefik only routes containers of its own stack. **Enforced by** `cli/src/repo_rules.rs` (`make test`).
 - The host is `<name>.${DOMAIN}` (default `<name>.sandbox.localhost`) over HTTPS via Caddy (Traefik `web` entrypoint, no `tls=true` labels). **Review only.**
-- UIs that support the auth gateway take `AUTH_MIDDLEWARE` and are listed in `AUTH_OPT_IN_UI_SERVICES` in `cli/src/env/tables.rs`. **Review only.**
 
 ## 3. Register the service in `cli/src/config.rs`
 

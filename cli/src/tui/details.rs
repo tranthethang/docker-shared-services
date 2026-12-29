@@ -67,12 +67,6 @@ pub fn detail_lines(app: &App) -> Vec<Line<'static>> {
             ]));
         }
     }
-    if let Some(reason) = app.locked.get(&row.name) {
-        lines.push(Line::styled(
-            format!("Label only: {reason}"),
-            Style::new().fg(t.amber),
-        ));
-    }
     lines.push(Line::from(vec![
         Span::styled("State: ", Style::new().fg(t.text_muted)),
         Span::styled(row.state, state_dot(row.state, t).1),

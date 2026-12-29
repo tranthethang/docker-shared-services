@@ -125,7 +125,7 @@ fn the_list_header_and_modal_show_the_pending_changes() {
     let text = render(&app, 120, 36);
     assert!(text.contains("-●") && text.contains("will remove"));
     assert!(text.contains("+○") && text.contains("will start"));
-    assert!(text.contains("—○") && !text.contains('✓'));
+    assert!(!text.contains('✓'));
     assert!(text.contains("· 1 to start, 1 to remove"));
     app.on_key(key('m'));
     assert!(render(&app, 120, 36).contains("Start 1, remove 1"));

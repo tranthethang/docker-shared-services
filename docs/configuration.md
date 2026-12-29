@@ -51,7 +51,7 @@ Per-service host and URL variables are empty in the `.env.example` files. Each o
 
 An existing `.env` keeps its explicit host values, such as `ZITADEL_HOSTNAME=zitadel.sandbox.localhost` or `GITEA_ROOT_URL=https://gitea.sandbox.localhost/`. Clear those values to follow `DOMAIN`. `DOMAIN_NAME` is no longer read; move a custom value to `DOMAIN`.
 
-Some files are not interpolated by Compose and keep `sandbox.localhost`: `garage/config/garage.toml`. Edit that file by hand for another domain. The smoke scripts `otel/test-otel.sh` and `hindsight/smoke-test.sh` read `DOMAIN` from the shell environment, so export it before you run them. The Caddy certificate in the proxy repo must also cover the new domain.
+Some files are not interpolated by Compose and keep `sandbox.localhost`: `garage/config/garage.toml`. Edit that file by hand for another domain. The smoke script `otel/test-otel.sh` reads `DOMAIN` from the shell environment, so export it before you run it. The Caddy certificate in the proxy repo must also cover the new domain.
 
 ### Several stacks on one host
 
@@ -87,7 +87,7 @@ SANDBOX_SUBNET_BASE=10
 
 `make setup` applies **one** shared password to every service password field that
 is still empty (or holds the legacy `Password102!` default from an older `.env`). Unique secrets are
-generated separately, only when the value is empty: Garage, LiteLLM, the oauth2-proxy cookie secret,
+generated separately, only when the value is empty: Garage, LiteLLM,
 the Woodpecker agent secret, the Zitadel masterkey, the Bugsink secret key, the Inngest event and
 signing keys (16 hex characters), and the Supabase secrets. Supabase `ANON_KEY` and `SERVICE_ROLE_KEY`
 are HS256 JWTs signed with the generated `JWT_SECRET`.
@@ -172,9 +172,8 @@ Services communicate using container names on the network where both endpoints a
 # sonarqube, zitadel, inngest, temporal, bugsink, hasura, litellm all connect here by default)
 postgres://postgres:<DSS_SHARED_PASSWORD>@postgres:5432/mydb
 
-# PgVector - Postgres 18 + vector extension; shared backend for Hindsight
-# (and available for your own workloads). Port 5432 inside the network,
-# host-mapped to 5433.
+# PgVector - Postgres 18 + vector extension (port 5432 inside the network,
+# host-mapped to 5433).
 postgres://postgres:<DSS_SHARED_PASSWORD>@pgvector:5432/mydb
 
 # Redis
@@ -198,52 +197,6 @@ docker network inspect backend_net              # Inspect application network
 docker network inspect data_net                 # Inspect data network
 docker exec [container] ping [other_container]  # Test connectivity
 ```
-
-______________________________________________________________________
-
-## Opt-in OIDC UI authentication
-
-Browser UIs can sit behind a shared `oauth2-proxy` gateway that authenticates users with any OIDC issuer. Authentication is **opt-in and disabled by default**.
-
-### Rollout
-
-1. `make setup` (creates `oauth2-proxy/.env` and fills `OAUTH2_PROXY_COOKIE_SECRET` when empty). General setup validation only requires the cookie secret; empty `OAUTH2_PROXY_CLIENT_ID` / `OAUTH2_PROXY_CLIENT_SECRET` are expected until you opt in.
-1. Start Traefik: `cli/target/release/dss up --service traefik`.
-1. Register a confidential client with your OIDC provider and allow redirect URI `https://auth.sandbox.localhost/oauth2/callback`. Set `OAUTH2_PROXY_OIDC_ISSUER_URL` to the issuer base URL (origin plus path, not the well-known URL), and set the client id/secret in `oauth2-proxy/.env`. For a public issuer, leave `OAUTH2_PROXY_OIDC_ISSUER_HOST` empty. For a local issuer reached through this machine's Traefik, set it to the issuer hostname only, for example `idp.sandbox.localhost`.
-1. The client id/secret are manual prerequisites for oauth2-proxy and are never auto-generated. Until both values are set, `make console` shows `oauth2-proxy` as a label and will not start it. `dss up --service oauth2-proxy` exits with the same reason.
-1. `cli/target/release/dss up --service oauth2-proxy`.
-1. To protect a UI, edit that service’s `.env`:
-
-```env
-AUTH_ENABLED=true
-AUTH_MIDDLEWARE=auth-default
-```
-
-Then `cli/target/release/dss up --service <folder>`. Set `AUTH_MIDDLEWARE=auth-none` (and `AUTH_ENABLED=false`) to return to public access.
-
-### Initial candidates (default: off)
-
-| Folder / UI           | Traefik host                 | Notes                                      |
-| --------------------- | ---------------------------- | ------------------------------------------ |
-| `mermaid-live-editor` | `mermaid.sandbox.localhost`  | Browser editor; WebSockets go through auth |
-| `temporal` (UI only)  | `temporal.sandbox.localhost` | gRPC `:7233` is not gated                  |
-| `chromadb`            | `chromadb.sandbox.localhost` | Enabling breaks non-browser API on Traefik |
-| `qdrant`              | `qdrant.sandbox.localhost`   | Prefer native `QDRANT_API_KEY` for APIs    |
-| `kafka` (Kafka UI)    | `kafka-ui.sandbox.localhost` | UI only                                    |
-
-Middleware names: `auth-none` (public default), `auth-default` (any authenticated user), `auth-admin` (extension point for stricter policy later). Do **not** protect the OIDC issuer itself.
-
-### Status and lifecycle
-
-```bash
-cli/target/release/dss info                             # Lists gateway URL + opt-in guidance
-cli/target/release/dss env summary                      # Per-UI AUTH gateway on/off
-cli/target/release/dss up --service oauth2-proxy
-cli/target/release/dss logs --service oauth2-proxy
-cli/target/release/dss up --service mermaid-live-editor
-```
-
-Full gateway details: [oauth2-proxy/README.md](../oauth2-proxy/README.md).
 
 ______________________________________________________________________
 

@@ -72,8 +72,8 @@ cli/target/release/dss up --service host-bridge
 > [!NOTE]
 > Postgres 18 (`SHARED_PG_PORT`, default `5432`) is the default shared DB
 > backend other services connect to. PgVector (`PGVECTOR_PORT`, default
-> `5433`) is a separate, standalone Postgres 18 + vector-extension instance
-> used by Hindsight. The two are intentionally kept on different host ports
+> `5433`) is a separate, standalone Postgres 18 + vector-extension instance.
+> The two are intentionally kept on different host ports
 > so they can run at the same time.
 
 ### PostgreSQL 18 upgrade
@@ -167,7 +167,6 @@ Users sign in to the Login UI again after the upgrade.
 | ------------------------ | ----------------------------------- |
 | `HASURA_VERSION`         | `hasura/.env`                       |
 | `LITELLM_IMAGE`          | `litellm/.env`                      |
-| `OAUTH2_PROXY_VERSION`   | `oauth2-proxy/.env`                 |
 | `VICTORIALOGS_VERSION`   | `otel/.env`                         |
 | `ZITADEL_VERSION`        | `zitadel/.env`                      |
 
@@ -207,18 +206,6 @@ docker volume ls | grep dev_      # List volumes
 docker volume rm [volume_name]    # Remove volume (data will be lost)
 docker volume prune               # Remove unused volumes
 ```
-
-### oauth2-proxy / OIDC UI login
-
-| Problem                                                    | Solution                                                                                                                                                                           |
-| :--------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Redirect loop or callback error                            | Confirm the OIDC client redirect URI is exactly `https://auth.sandbox.localhost/oauth2/callback` and `OAUTH2_PROXY_CLIENT_*` match the client                                      |
-| Browser displays a “Found” link instead of opening sign-in | Ensure shared ForwardAuth points to oauth2-proxy `/`, which returns the login redirect as an actual 302; recreate `oauth2-proxy` after changing its labels                         |
-| `oauth2-proxy` cannot discover issuer                      | Check `OAUTH2_PROXY_OIDC_ISSUER_URL` is the issuer base URL, not the well-known URL. For a local issuer through host Traefik, set `OAUTH2_PROXY_OIDC_ISSUER_HOST` to its hostname. |
-| UI still public after enabling auth                        | Set both `AUTH_ENABLED=true` and `AUTH_MIDDLEWARE=auth-default`, then `cli/target/release/dss up --service <folder>`                                                         |
-| API clients fail on chromadb/qdrant Traefik hosts          | Auth is opt-in; use `AUTH_MIDDLEWARE=auth-none` for API-first access through the domain and provide native keys such as `QDRANT_API_KEY`                                           |
-| Cookie not shared across UIs                               | Cookie domain must be `.sandbox.localhost` (default); browse via HTTPS Traefik hosts, not raw localhost ports                                                                      |
-| Do not put gateway in front of the OIDC issuer             | Keep issuer routers without `AUTH_MIDDLEWARE`                                                                                                                                      |
 
 ### Common Issues
 
