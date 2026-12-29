@@ -9,7 +9,7 @@ services:
       - "traefik.http.routers.chromadb.middlewares=${AUTH_MIDDLEWARE:-auth-none}"
       - "traefik.http.services.chromadb.loadbalancer.server.port=8000"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}chromadb
-    image: chromadb/chroma:0.5.23
+    image: chromadb/chroma:1.5.9
     restart: "${RESTART_POLICY:-unless-stopped}"
     security_opt:
       - no-new-privileges:true
