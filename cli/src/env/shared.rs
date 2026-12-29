@@ -1,6 +1,6 @@
 //! Fill unique secrets and apply the one shared password to every `.env`.
 
-use super::ownership::shadowed_keys;
+use super::ownership::{copy_value, secret_services, shadowed_keys};
 use super::secrets::{bcrypt_auth, generate_hs256_jwt, generate_password, generate_secret};
 use super::tables::*;
 use super::{env_path, error, get_services, read_value, set_value, success, warning};
@@ -114,7 +114,7 @@ pub fn fill_secrets(root: &Path, arg: Option<&str>) -> Result<usize, String> {
         adopt_garage_token(root);
     }
     let mut filled = 0;
-    for s in get_services(arg) {
+    for s in secret_services(arg) {
         let env = env_path(root, &s);
         let Some(specs) = lookup(AUTO_SECRETS, &s) else {
             continue;
@@ -283,6 +283,7 @@ pub fn fill_shared_password(
         if dry_run {
             println!("  would set {}: {key}", path.display());
         } else {
+            let value = copy_value(root, &s, &key, value);
             set_value(&path, &key, &value).map_err(|e| e.to_string())?;
             success(&format!("{}: {key}", path.display()));
         }

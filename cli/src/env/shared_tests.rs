@@ -188,3 +188,25 @@ fn root_owned_password_updates_old_copies_and_adds_none() {
     let url = "ZITADEL_CACHES_CONNECTORS_REDIS_URL";
     assert_eq!(get("zitadel/.env", url).as_deref(), Some(""));
 }
+
+#[test]
+fn an_empty_copy_gets_the_custom_root_password() {
+    let root = tree("custom");
+    write(&root, ".env", "SHARED_PG_PASSWORD=custom-root\n");
+    write(&root, "gitea/.env", "SHARED_PG_PASSWORD=\n");
+    fill_shared_password(&root, Some("Strong-Password-123"), false, false).unwrap();
+    for file in [".env", "gitea/.env"] {
+        let value = read_value(&root.join(file), "SHARED_PG_PASSWORD");
+        assert_eq!(value.as_deref(), Some("custom-root"), "{file}");
+    }
+}
+
+#[test]
+fn filling_only_garage_also_generates_the_root_token() {
+    let root = tree("garage-only");
+    write(&root, ".env", "GARAGE_ADMIN_TOKEN=\n");
+    write(&root, "garage/.env", "GARAGE_RPC_SECRET=\n");
+    assert_eq!(fill_secrets(&root, Some("garage")).unwrap(), 2);
+    let token = read_value(&root.join(".env"), "GARAGE_ADMIN_TOKEN");
+    assert!(token.is_some_and(|v| !v.is_empty()));
+}

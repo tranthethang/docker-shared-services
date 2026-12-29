@@ -1,5 +1,6 @@
 //! Keys that the root `.env` owns, and lookups that follow the Compose override order.
 
+use super::tables::{lookup, AUTO_SECRETS, VALIDATION_RULES};
 use super::{env_path, get_services, read_value, warning};
 use std::path::Path;
 
@@ -63,6 +64,33 @@ pub fn shadowed_keys(root: &Path, service: &str) -> Vec<&'static str> {
         .copied()
         .filter(|key| read_value(&env, key).is_some())
         .collect()
+}
+
+/// The services to fill secrets for. Adds the root when a named service needs a secret it owns.
+pub fn secret_services(arg: Option<&str>) -> Vec<String> {
+    let mut services = get_services(arg);
+    let root_secrets = lookup(AUTO_SECRETS, ".").unwrap_or(&[]);
+    let needs_root = services.iter().any(|s| {
+        let required = lookup(VALIDATION_RULES, s).unwrap_or(&[]);
+        root_secrets
+            .iter()
+            .any(|(key, _, _)| required.contains(key))
+    });
+    if needs_root && !services.iter().any(|s| s == ".") {
+        services.insert(0, ".".into());
+    }
+    services
+}
+
+/// The value for a service copy of a root-owned key: the root value, so that both stay equal.
+/// Other keys, and an empty root value, keep `value`.
+pub fn copy_value(root: &Path, service: &str, key: &str, value: String) -> String {
+    if service == "." || !ROOT_OWNED_KEYS.contains(&key) {
+        return value;
+    }
+    read_value(&env_path(root, "."), key)
+        .filter(|v| !v.is_empty())
+        .unwrap_or(value)
 }
 
 /// Warn about each service file that overrides root-owned keys. Prints key names only.

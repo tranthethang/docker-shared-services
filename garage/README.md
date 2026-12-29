@@ -9,7 +9,7 @@ S3-compatible object store; deployed here in single-node mode (`replication_fact
 - Config: directory mount `./config` → `/etc/garage` (`GARAGE_CONFIG_FILE=/etc/garage/garage.toml`)
 
 > **Browser admin UI:** use **[Garage Web UI](../garage_ui/README.md)** at
-> `https://garage-ui.sandbox.localhost` (`make up service=garage_ui`). Both
+> `https://garage-ui.sandbox.localhost` (`cli/target/release/dss up --service garage_ui`). Both
 > services read `GARAGE_ADMIN_TOKEN` from the root `.env`.
 >
 > **`https://admin.garage.sandbox.localhost/`** is the REST Admin API only (Bearer token).

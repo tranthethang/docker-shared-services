@@ -126,6 +126,8 @@ Do not copy a root key into `<service>/.env`. The service value would override t
 - [Change passwords, ports, or the domain](docs/configuration.md)
 - [Run several stacks on one host](docs/configuration.md#several-stacks-on-one-host)
 - [Add a service to the stack](docs/dev/adding-a-service.md)
+- [Require a login for selected UIs](docs/configuration.md#opt-in-oidc-ui-authentication), which is off by default
+- [Look up URLs and credentials](docs/services.md)
 
 ### Rotate the PostgreSQL password
 
@@ -143,8 +145,6 @@ Do not copy a root key into `<service>/.env`. The service value would override t
    ```
 
 `dss restart` does not read a changed `.env`. PgVector needs a manual step, see [Rotate the shared password](docs/troubleshooting.md#rotate-the-shared-password).
-- [Require a login for selected UIs](docs/configuration.md#opt-in-oidc-ui-authentication), which is off by default
-- [Look up URLs and credentials](docs/services.md)
 
 ## Project structure
 

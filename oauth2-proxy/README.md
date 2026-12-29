@@ -45,11 +45,11 @@ issuer URL must still contain the matching HTTPS origin and any path.
 
 General `make setup` does not treat client id/secret as missing configuration.
 Until both are set, `make manage` and `make tui` show this service as a label,
-and `make up service=oauth2-proxy` exits with the same reason. Restart after
-changing the issuer or credentials:
+and `make up service=oauth2-proxy` exits with the same reason. Recreate
+the container after changing the issuer or credentials:
 
 ```sh
-make restart service=oauth2-proxy
+cli/target/release/dss up --service oauth2-proxy
 ```
 
 Zitadel is one possible local issuer. For that example, use
@@ -70,7 +70,8 @@ Defined on this service (Docker provider):
 | `auth-admin`   | Extension point for stricter policies (same forward auth until customized)    |
 | `auth-forward` | ForwardAuth to oauth2-proxy `/` (202 authenticated, 302 to sign-in otherwise) |
 
-Protect a UI by setting in that service’s `.env` and restarting it:
+Protect a UI by setting in that service’s `.env` and
+recreating it with `cli/target/release/dss up --service <folder>`:
 
 ```env
 AUTH_ENABLED=true
