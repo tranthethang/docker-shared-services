@@ -1,0 +1,3 @@
+# Explicit Trivy config allowlist for accepted security exceptions.
+# Every entry must include an id and a justification comment.
+misconfigurations: []

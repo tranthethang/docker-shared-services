@@ -41,3 +41,35 @@ jobs:
           ./dss env passwords
           ./dss env fill-secrets
           make validate
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Trivy config scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: 'config'
+          scan-ref: '.'
+          format: 'table'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '1'
+          trivyignores: '.trivyignore.yaml'
+
+      - name: Lint Dockerfile with Hadolint
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387  # v3.5.0
+        with:
+          dockerfile: 'libreoffice-writer/Dockerfile'
+          config: '.hadolint.yaml'
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908  # v2
+        with:
+          tool: cargo-audit
+
+      - name: Audit Rust dependencies
+        run: cargo audit --file cli/Cargo.lock
