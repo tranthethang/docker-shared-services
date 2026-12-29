@@ -1,6 +1,6 @@
 services:
   act_runner:
-    image: gitea/act_runner:0.2.13
+    image: gitea/act_runner:0.6.1
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}act_runner
     restart: "${RESTART_POLICY:-unless-stopped}"
     security_opt:
