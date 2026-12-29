@@ -9,6 +9,8 @@ mod package;
 #[cfg(test)]
 mod repo_rules;
 #[cfg(test)]
+mod security_rules;
+#[cfg(test)]
 mod size_rules;
 mod stack;
 mod tui;
