@@ -7,7 +7,7 @@ services:
       - "traefik.http.routers.concourse.rule=Host(`concourse.${DOMAIN:-sandbox.localhost}`)"
       - "traefik.http.routers.concourse.entrypoints=web"
       - "traefik.http.services.concourse.loadbalancer.server.port=8080"
-    image: concourse/concourse:7.14.3
+    image: concourse/concourse:8.3.4
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}concourse
     restart: "${RESTART_POLICY:-unless-stopped}"
     security_opt:
