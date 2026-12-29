@@ -1,8 +1,10 @@
 services:
   woodpecker-server:
-    image: woodpeckerci/woodpecker-server:v3.19.0
+    image: woodpeckerci/woodpecker-server:v3.21.0
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}woodpecker-server
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -40,8 +42,7 @@ services:
       - "traefik.http.routers.woodpecker.entrypoints=web"
       - "traefik.http.services.woodpecker.loadbalancer.server.port=8000"
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8000/healthz || wget -q --spider http://127.0.0.1:8000/ || exit\
-            \ 1"]
+      test: ["CMD", "/bin/woodpecker-server", "ping"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -56,6 +57,10 @@ services:
     image: tecnativa/docker-socket-proxy:v0.5.0
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}woodpecker-socket-proxy
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:
@@ -92,9 +97,11 @@ services:
         max-file: "3"
 
   woodpecker-agent:
-    image: woodpeckerci/woodpecker-agent:v3.19.0
+    image: woodpeckerci/woodpecker-agent:v3.21.0
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}woodpecker-agent
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

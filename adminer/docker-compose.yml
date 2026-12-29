@@ -8,8 +8,10 @@ services:
       - "traefik.http.routers.adminer.entrypoints=web"
       - "traefik.http.services.adminer.loadbalancer.server.port=8080"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}adminer
-    image: adminer:5.4.1
+    image: adminer:6.3.4
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

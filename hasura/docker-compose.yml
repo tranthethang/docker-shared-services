@@ -1,8 +1,10 @@
 services:
   hasura:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}hasura
-    image: hasura/graphql-engine:${HASURA_VERSION:-v2.50.3}
+    image: hasura/graphql-engine:${HASURA_VERSION:-v2.51.11}
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -21,7 +23,7 @@ services:
       HASURA_GRAPHQL_DEV_MODE: "${HASURA_GRAPHQL_DEV_MODE:-true}"
       HASURA_GRAPHQL_ENABLED_LOG_TYPES: "${HASURA_GRAPHQL_ENABLED_LOG_TYPES:-}"
       HASURA_GRAPHQL_ADMIN_SECRET: "${HASURA_GRAPHQL_ADMIN_SECRET:?Set HASURA_GRAPHQL_ADMIN_SECRET in .env — run make setup}"
-      HASURA_GRAPHQL_UNAUTHORIZED_ROLE: "${HASURA_GRAPHQL_UNAUTHORIZED_ROLE:-anonymous}"
+      HASURA_GRAPHQL_UNAUTHORIZED_ROLE: "${HASURA_GRAPHQL_UNAUTHORIZED_ROLE:-}"
     labels:
       - "traefik.enable=true"
       - "sandbox.stack=${SANDBOX_NAME:-sandbox}"

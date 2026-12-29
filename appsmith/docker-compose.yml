@@ -8,8 +8,10 @@ services:
       - "traefik.http.routers.appsmith.entrypoints=web"
       - "traefik.http.services.appsmith.loadbalancer.server.port=80"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}appsmith
-    image: appsmith/appsmith-ce:v2.5.0
+    image: appsmith/appsmith-ce:v2.8.4
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

@@ -32,10 +32,11 @@ Zitadel stores its schema in the `zitadel` database inside the shared `postgres`
 - **Traefik TLS**: Traefik terminates TLS for `zitadel.sandbox.localhost`.
 - **API Upstream (h2c)**: Non-login paths go to container port `8080` with scheme `h2c` (required for Console / gRPC).
 - **Login UI Upstream**: `/ui/v2/login` (and `/`) go to `zitadel-login` on port `3000`.
-- **Images**: API and Login must share the same `ZITADEL_VERSION` (default `v4.16.3`).
+- **Images**: API and Login must share the same `ZITADEL_VERSION` (default `v4.23.2`).
+- **Login session cookie**: `zitadel-login` signs it with `ZITADEL_SESSION_COOKIE_SECRET` from `zitadel/.env`. `make setup` generates it. When you change it, users sign in to the Login UI again.
 
 ## Optional Caching (Redis)
 
 1. Start shared Redis: `make up service=redis`
 1. In `zitadel/.env`, set `ZITADEL_CACHES_CONNECTORS_REDIS_ENABLED=true` and uncomment the three `ZITADEL_CACHES_*_CONNECTOR=redis` lines.
-1. Restart: `make restart service=zitadel`
+1. Recreate the container: `cli/target/release/dss up --service zitadel`. The cache URL uses `REDIS_PASSWORD` from the root `.env`.

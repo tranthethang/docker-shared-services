@@ -244,9 +244,10 @@ pub fn env_command(
         "create" => drop(env::create_env(&root, service)),
         "merge-missing" => drop(env::merge_missing(&root, service)),
         "fill-secrets" => drop(shared::fill_secrets(&root, service)?),
-        "passwords" => drop(shared::fill_shared_password(
-            &root, password, force, dry_run,
-        )?),
+        "passwords" => {
+            shared::fill_shared_password(&root, password, force, dry_run)?;
+            env::ownership::warn_shadowed(&root, service);
+        }
         "summary" => report::show_summary(&root, service),
         "validate" if !report::validate_env(&root, service) => {
             return Err("validation failed".into())

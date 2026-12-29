@@ -127,7 +127,7 @@ Run `cli/target/release/dss restart --service otel` after you edit `otel-config.
 | App cannot reach Collector | Containers need `backend_net` and `otel-collector`; host processes use `localhost`.                 |
 | `401` in Collector logs    | `VICTORIALOGS_PASSWORD` changed. Run `cli/target/release/dss up --service otel` to recreate both containers.            |
 | UI does not open           | Check that Traefik and Caddy are running.                                                          |
-| Port already allocated     | Change `OTEL_COLLECTOR_PORT_*` in `otel/.env` or the root `.env`.                                   |
+| Port already allocated     | Change `OTEL_COLLECTOR_PORT_*` in `otel/.env`.                                                      |
 
 ## Upgrading from the Loki stack
 

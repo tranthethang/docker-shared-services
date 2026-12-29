@@ -19,3 +19,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+
+  # An image tag set through an env key, such as `${HASURA_VERSION:-...}`, can
+  # still need a manual version check in the Compose file and `.env.example`.
+  - package-ecosystem: docker-compose
+    directories:
+      - /*
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

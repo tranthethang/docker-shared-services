@@ -3,8 +3,15 @@ services:
   # are visible on the host but often ENOENT inside dxflrs/garage distroless (exec + healthcheck).
   garage-config-init:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}garage-config-init
-    image: alpine:3.21
+    image: alpine:3.25.1
     restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
     volumes:
       - ./config/garage.toml:/src/garage.toml:ro
       - garage_config:/etc/garage
@@ -14,13 +21,20 @@ services:
       - |
         cp /src/garage.toml /etc/garage/garage.toml
         chmod 444 /etc/garage/garage.toml
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   garage:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}garage
-    # dxflrs/garage v2.4.1 — latest stable release (Sep 2026).
+    # dxflrs/garage v2.6.0 — pinned stable release.
     # Pin explicitly; do NOT use ":latest" for a storage backend.
-    image: dxflrs/garage:v2.4.1
+    image: dxflrs/garage:v2.6.0
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       garage-config-init:
         condition: service_completed_successfully
@@ -37,7 +51,7 @@ services:
     environment:
       - TZ=${TZ:-Asia/Ho_Chi_Minh}
       - GARAGE_RPC_SECRET=${GARAGE_RPC_SECRET:?Set GARAGE_RPC_SECRET in .env (openssl rand -hex 32)}
-      - GARAGE_ADMIN_TOKEN=${GARAGE_ADMIN_TOKEN:?Set GARAGE_ADMIN_TOKEN in .env (openssl rand -base64 32)}
+      - GARAGE_ADMIN_TOKEN=${GARAGE_ADMIN_TOKEN:?Set GARAGE_ADMIN_TOKEN in the root .env - run make setup}
       - GARAGE_METRICS_TOKEN=${GARAGE_METRICS_TOKEN:-${GARAGE_ADMIN_TOKEN}}
       - GARAGE_CONFIG_FILE=/etc/garage/garage.toml
     volumes:

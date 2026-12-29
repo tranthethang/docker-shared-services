@@ -18,9 +18,9 @@ make up service=garage_ui
 
 ## Admin token
 
-Copy `GARAGE_ADMIN_TOKEN` from `garage/.env` into `garage_ui/.env`. The Web UI uses it as `API_ADMIN_KEY` for the Garage admin API on `http://garage:3903`.
+`GARAGE_ADMIN_TOKEN` lives in the root `.env`, and `make setup` generates it. The Web UI uses it as `API_ADMIN_KEY` for the Garage admin API on `http://garage:3903`.
 
-If the token in `garage_ui/.env` does not match `garage/.env`, cluster data will not load in the UI.
+An old `garage_ui/.env` can still hold its own copy. If that copy does not match the token of `garage`, cluster data does not load in the UI. Delete the copy.
 
 ## Login (UI auth)
 

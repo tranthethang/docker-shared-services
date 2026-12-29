@@ -2,9 +2,16 @@ services:
   # Named volumes mount root-owned; fix ownership before appuser (uid 999) starts.
   crawl4ai-volume-init:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}crawl4ai-volume-init
-    image: alpine:3.21
+    image: alpine:3.25.1
     restart: "no"
+    security_opt:
+      - no-new-privileges:true
     user: "0:0"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
     volumes:
       - crawl4ai_data:/var/lib/crawl4ai
     command:
@@ -12,6 +19,11 @@ services:
       - -ec
       - |
         chown -R 999:999 /var/lib/crawl4ai
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   crawl4ai:
     labels:
@@ -25,6 +37,8 @@ services:
     # Pin patch version for reproducibility (was :latest).
     image: "unclecode/crawl4ai:0.7.8"
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       crawl4ai-volume-init:
         condition: service_completed_successfully

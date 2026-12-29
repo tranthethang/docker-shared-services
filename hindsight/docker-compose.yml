@@ -17,6 +17,8 @@ services:
     # Full image alternative: ghcr.io/vectorize-io/hindsight:0.10.2 (~2 GB recommended).
     image: ghcr.io/vectorize-io/hindsight:0.10.2-slim
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     shm_size: "${HINDSIGHT_SHM_SIZE:-256m}"
     deploy:
       resources:

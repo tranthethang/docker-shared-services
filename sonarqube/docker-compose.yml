@@ -10,6 +10,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}sonarqube
     image: sonarqube:26.12.0.136340-community
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

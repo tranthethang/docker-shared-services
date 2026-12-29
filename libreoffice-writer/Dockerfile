@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM debian:trixie-slim
+FROM debian:trixie-20261218-slim
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -37,4 +37,6 @@ USER app
 WORKDIR /data
 EXPOSE 2002
 VOLUME /data
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD ["python3", "-c", "import os, socket; s = socket.create_connection(('127.0.0.1', int(os.environ.get('UNO_PORT', '2002'))), 3); s.close()"]
 ENTRYPOINT ["/usr/bin/tini", "--", "/entrypoint.sh"]

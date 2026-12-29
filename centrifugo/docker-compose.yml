@@ -1,8 +1,10 @@
 services:
   centrifugo:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}centrifugo
-    image: centrifugo/centrifugo:v5.4.9
+    image: centrifugo/centrifugo:v6.10.6
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     command: ["centrifugo", "--config=/centrifugo/config.json"]
     deploy:
       resources:
@@ -17,11 +19,12 @@ services:
     volumes:
       - ./config.json:/centrifugo/config.json:ro
     environment:
-      - CENTRIFUGO_TOKEN_HMAC_SECRET_KEY=${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env — run make setup}
-      - CENTRIFUGO_TOKEN_USER_ID_CLAIM=user_id
-      - CENTRIFUGO_API_KEY=${CENTRIFUGO_API_KEY:?Set CENTRIFUGO_API_KEY in .env — run make setup}
-      - CENTRIFUGO_ADMIN=false
-      - CENTRIFUGO_ALLOWED_ORIGINS=${CENTRIFUGO_ALLOWED_ORIGINS:-*}
+      - CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY=${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env — run make setup}
+      - CENTRIFUGO_CLIENT_TOKEN_USER_ID_CLAIM=user_id
+      - CENTRIFUGO_HTTP_API_KEY=${CENTRIFUGO_API_KEY:?Set CENTRIFUGO_API_KEY in .env — run make setup}
+      - CENTRIFUGO_ADMIN_ENABLED=false
+      - CENTRIFUGO_CLIENT_ALLOWED_ORIGINS=${CENTRIFUGO_ALLOWED_ORIGINS:-*}
+      - CENTRIFUGO_HEALTH_ENABLED=true
     networks:
       backend_net:
         aliases:

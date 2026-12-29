@@ -1,9 +1,11 @@
 services:
   inngest:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}inngest
-    # Pin version for reproducibility (was :latest). Matches previously running OCI label 1.45.1.
-    image: inngest/inngest:v1.45.1
+    # Pin version for reproducibility (was :latest). Bump this tag to upgrade.
+    image: inngest/inngest:v1.60.0
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

@@ -3,6 +3,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}chromadb-admin
     image: fengzhichao/chromadb-admin:0.0.2
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     labels:
       - "traefik.enable=true"
       - "sandbox.stack=${SANDBOX_NAME:-sandbox}"

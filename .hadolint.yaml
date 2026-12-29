@@ -1,0 +1,6 @@
+# Hadolint configuration for libreoffice-writer/Dockerfile.
+# Fail CI on error-level findings; explicitly document any ignored warnings.
+failure-threshold: error
+ignored:
+  # Apt packages come from the pinned debian:trixie-20261218-slim snapshot.
+  - DL3008

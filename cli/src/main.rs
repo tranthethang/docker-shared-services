@@ -4,10 +4,14 @@ mod commands;
 mod config;
 mod docker;
 mod env;
+#[cfg(test)]
+mod env_rules;
 mod info;
 mod package;
 #[cfg(test)]
 mod repo_rules;
+#[cfg(test)]
+mod security_rules;
 #[cfg(test)]
 mod size_rules;
 mod stack;

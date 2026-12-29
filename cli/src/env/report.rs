@@ -1,11 +1,11 @@
 //! Validate `.env` files, gate `up`, and print the configuration summary.
 
+use super::ownership::{effective_value, owner_file, warn_shadowed};
 use super::tables::*;
 use super::{env_path, error, get_services, read_value, success};
 use crate::config::{
     validate_password_strength, INVALID_PASSWORD_VALUES, STRONG_PASSWORD_REQUIRED,
 };
-use std::fs;
 use std::path::Path;
 
 /// Report empty, missing, and placeholder required vars. Returns true when all pass.
@@ -18,9 +18,10 @@ pub fn validate_env(root: &Path, arg: Option<&str>) -> bool {
             continue;
         }
         for var in lookup(VALIDATION_RULES, &s).unwrap_or(&[]) {
-            match read_value(&env, var) {
+            let file = owner_file(root, &s, var);
+            match effective_value(root, &s, var) {
                 None => error(&format!("{s}: Missing {var} variable")),
-                Some(v) if v.is_empty() => error(&format!("{s}: {var} is empty (set a value in {s}/.env)")),
+                Some(v) if v.is_empty() => error(&format!("{s}: {var} is empty (set a value in {file})")),
                 Some(v) if INVALID_PASSWORD_VALUES.contains(&v.as_str()) => error(&format!(
                     "{s}: {var} has placeholder/insecure value '{v}' (run make setup or set a secure value)"
                 )),
@@ -32,6 +33,7 @@ pub fn validate_env(root: &Path, arg: Option<&str>) -> bool {
             errors += 1;
         }
     }
+    warn_shadowed(root, arg);
     if errors > 0 {
         println!("\n❌ Found {errors} validation errors");
         return false;
@@ -54,7 +56,9 @@ pub fn prerequisite_problems(root: &Path, arg: Option<&str>) -> Vec<String> {
             continue;
         }
         for var in lookup(VALIDATION_RULES, s).unwrap_or(&[]) {
-            let v = read_value(&env, var).unwrap_or_default();
+            let v = effective_value(root, s, var).unwrap_or_default();
+            let file = root.join(owner_file(root, s, var));
+            let shown = file.display();
             if v.is_empty() || INVALID_PASSWORD_VALUES.contains(&v.as_str()) {
                 problems.push(format!("❌ {s}: Mandatory variable {var} is unset or contains placeholder in {shown}.\n  Remediation: Run 'make setup' to generate credentials or configure {var} in {shown}.\n"));
             }
@@ -108,9 +112,9 @@ pub fn show_summary(root: &Path, arg: Option<&str>) {
     );
     for s in get_services(arg).iter().filter(|s| *s != ".") {
         let env = env_path(root, s);
-        let Ok(text) = fs::read_to_string(&env) else {
+        if !env.exists() {
             continue;
-        };
+        }
         println!("Service: {s}");
         match lookup(SERVICE_INFO_VARS, s) {
             None if s == "traefik" => {
@@ -118,14 +122,14 @@ pub fn show_summary(root: &Path, arg: Option<&str>) {
             }
             None => println!("  (configured)"),
             Some(vars) => {
-                let lines: Vec<&str> = text
-                    .lines()
-                    .filter(|l| vars.iter().any(|v| l.starts_with(&format!("{v}="))))
+                let lines: Vec<String> = vars
+                    .iter()
+                    .filter_map(|v| Some(format!("{v}={}", effective_value(root, s, v)?)))
                     .collect();
                 if lines.is_empty() {
                     println!("  (no specific ports configured in .env)");
                 }
-                lines.iter().for_each(|l| println!("  {}", l.trim()));
+                lines.iter().for_each(|l| println!("  {l}"));
             }
         }
         if AUTH_OPT_IN_UI_SERVICES.contains(&s.as_str()) {
@@ -138,6 +142,7 @@ pub fn show_summary(root: &Path, arg: Option<&str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     fn tree(name: &str, files: &[(&str, &str)]) -> std::path::PathBuf {
         let root = std::env::temp_dir().join(format!("dss-report-{name}-{}", std::process::id()));
@@ -158,7 +163,7 @@ mod tests {
                 (".env", ""),
                 (
                     "zitadel/.env",
-                    "ZITADEL_MASTERKEY=abc\nZITADEL_ADMIN_PASSWORD=weakpass\n",
+                    "ZITADEL_MASTERKEY=abc\nZITADEL_SESSION_COOKIE_SECRET=abc\nZITADEL_ADMIN_PASSWORD=weakpass\n",
                 ),
             ],
         );
@@ -169,7 +174,7 @@ mod tests {
                 (".env", ""),
                 (
                     "zitadel/.env",
-                    "ZITADEL_MASTERKEY=abc\nZITADEL_ADMIN_PASSWORD=Strong-Password-123\n",
+                    "ZITADEL_MASTERKEY=abc\nZITADEL_SESSION_COOKIE_SECRET=abc\nZITADEL_ADMIN_PASSWORD=Strong-Password-123\n",
                 ),
             ],
         );

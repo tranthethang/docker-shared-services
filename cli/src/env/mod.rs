@@ -1,6 +1,7 @@
 //! `.env` file helpers: read, set, check, create, and merge from `.env.example`.
 
 pub mod dozzle;
+pub mod ownership;
 pub mod report;
 pub mod secrets;
 pub mod shared;

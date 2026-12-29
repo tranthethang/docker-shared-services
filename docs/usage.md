@@ -12,7 +12,8 @@ ______________________________________________________________________
 make help           # Show all commands
 make build          # Build cli/target/release/dss (run first)
 make setup          # Setup environment files and shared Docker networks
-                    # (also merges new keys from .env.example into existing .env)
+                    # (also merges new keys from .env.example into existing .env,
+                    # and warns when a service .env repeats a root .env key)
 make console        # management console (TTY)
 make package        # Package a selected stack into dist/ (TTY wizard)
 make check          # format-check, lint, shell-lint, test, validate
@@ -104,7 +105,7 @@ cli/target/release/dss up --service oauth2-proxy
 cli/target/release/dss env summary         # AUTH gateway on/off per candidate UI
 cli/target/release/dss env merge-missing   # add keys from .env.example missing in .env
 # Enable for one UI: edit <service>/.env → AUTH_ENABLED=true, AUTH_MIDDLEWARE=auth-default
-cli/target/release/dss restart --service mermaid-live-editor
+cli/target/release/dss up --service mermaid-live-editor
 ```
 
 See [configuration.md](configuration.md#opt-in-oidc-ui-authentication) and [oauth2-proxy/README.md](../oauth2-proxy/README.md).

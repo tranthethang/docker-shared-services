@@ -101,16 +101,26 @@ fn unrelated_services_are_absent_from_the_export() {
     let dest = export_stack(&names(&["redis"]), "demo", &repo(), Some(out)).unwrap();
     assert!(!dest.join("postgres").exists() && !dest.join("mailpit").exists());
     let env = fs::read_to_string(dest.join(".env.example")).unwrap();
-    assert!(
-        env.contains("REDIS_PORT")
-            && !env.contains("SHARED_PG_PORT")
-            && !env.contains("MAILPIT_PORT")
-    );
+    assert!(env.contains("REDIS_PASSWORD="));
+    for absent in ["SHARED_PG_", "GARAGE_", "MAILPIT_"] {
+        assert!(!env.contains(absent), "{absent}");
+    }
     let manifest = fs::read_to_string(dest.join("dss-package.json")).unwrap();
     assert!(manifest.contains("redis") && !manifest.contains("postgres"));
     assert!(!fs::read_to_string(dest.join("README.md"))
         .unwrap()
         .contains("postgres"));
+}
+
+#[test]
+fn export_keeps_the_connection_keys_of_a_backend() {
+    let out = temp("backend").join("stack");
+    let dest = export_stack(&names(&["hasura"]), "demo", &repo(), Some(out)).unwrap();
+    let env = fs::read_to_string(dest.join(".env.example")).unwrap();
+    for key in ["SHARED_PG_HOST=", "SHARED_PG_USER=", "SHARED_PG_PASSWORD="] {
+        assert!(env.contains(&format!("\n{key}")), "{key}");
+    }
+    assert!(!env.contains("\nREDIS_") && !env.contains("\nGARAGE_"));
 }
 
 #[test]

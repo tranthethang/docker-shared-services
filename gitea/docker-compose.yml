@@ -7,9 +7,11 @@ services:
       - "traefik.http.routers.gitea.rule=Host(`gitea.${DOMAIN:-sandbox.localhost}`)"
       - "traefik.http.routers.gitea.entrypoints=web"
       - "traefik.http.services.gitea.loadbalancer.server.port=3000"
-    image: gitea/gitea:1.25.2
+    image: gitea/gitea:1.27.3
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}gitea
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

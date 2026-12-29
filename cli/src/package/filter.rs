@@ -1,49 +1,18 @@
 //! Limit the root `.env.example` and manifest to a service selection.
 
-/// Banner title (text before " - ") -> service directory. The longest match wins.
+/// Banner title (text before " - ") -> service directory.
 const BANNERS: &[(&str, &str)] = &[
-    ("TRAEFIK", "traefik"),
     ("POSTGRES", "postgres"),
     ("PGVECTOR", "pgvector"),
-    ("MySQL 8", "mysql8"),
-    ("MARIADB", "mariadb"),
-    ("MONGODB", "mongodb"),
-    ("REDIS INSIGHT", "redisinsight"),
     ("REDIS", "redis"),
-    ("RABBITMQ", "rabbitmq"),
-    ("MEMCACHED", "memcached"),
-    ("MAILPIT", "mailpit"),
-    ("MINIO", "minio"),
-    ("ADMINER", "adminer"),
-    ("DOCKGE", "dockge"),
-    ("PORTAINER", "portainer"),
-    ("GITEA", "gitea"),
-    ("SONARQUBE", "sonarqube"),
-    ("JENKINS", "jenkins"),
-    ("CONCOURSE", "concourse"),
-    ("ACT RUNNER", "act_runner"),
-    ("OTEL", "otel"),
-    ("n8n", "n8n"),
-    ("Node-RED", "node-red"),
-    ("DOZZLE", "dozzle"),
-    ("CHROMADB", "chromadb"),
-    ("QDRANT", "qdrant"),
-    ("APPSMITH", "appsmith"),
-    ("TEMPORAL", "temporal"),
-    ("POCKETBASE", "pocketbase"),
-    ("SUPABASE", "supabase"),
-    ("CENTRIFUGO", "centrifugo"),
-    ("GOTENBERG", "gotenberg"),
-    ("LIBREOFFICE WRITER", "libreoffice-writer"),
-    ("MERMAID", "mermaid-live-editor"),
-    ("HASURA", "hasura"),
+    ("GARAGE", "garage"),
+    ("HOST BRIDGE", "host-bridge"),
 ];
 
 fn banner_service(title: &str) -> Option<&'static str> {
     BANNERS
         .iter()
-        .filter(|(key, _)| title == *key || title.starts_with(&format!("{key} ")))
-        .max_by_key(|(key, _)| key.len())
+        .find(|(key, _)| title == *key)
         .map(|(_, service)| *service)
 }
 
@@ -179,11 +148,11 @@ mod tests {
 
     fn sample() -> String {
         format!(
-            "HEAD=1\n{}DSS_SHARED_PASSWORD=x\n{}REDIS_PORT=6379\n{}SHARED_PG_PORT=5432\n{}MAILPIT_PORT=1025\n{}# keep\n",
+            "HEAD=1\n{}DSS_SHARED_PASSWORD=x\n{}REDIS_PORT=6379\n{}SHARED_PG_PORT=5432\n{}MAILPIT_SMTP_PORT=1025\n{}# keep\n",
             banner("SHARED PASSWORD"),
             banner("REDIS"),
             banner("POSTGRES"),
-            banner("MAILPIT"),
+            banner("HOST BRIDGE"),
             banner("Security Notes"),
         )
     }
@@ -197,15 +166,14 @@ mod tests {
         let out = filter_env_example(&sample(), &names(&["redis"]));
         assert!(out.contains("HEAD=1") && out.contains("DSS_SHARED_PASSWORD=x"));
         assert!(out.contains("REDIS_PORT=6379"));
-        assert!(!out.contains("SHARED_PG_PORT") && !out.contains("MAILPIT_PORT"));
+        assert!(!out.contains("SHARED_PG_PORT") && !out.contains("MAILPIT_SMTP_PORT"));
         assert!(out.contains("# keep"), "Security Notes stay");
     }
 
     #[test]
-    fn longest_banner_key_wins() {
+    fn banner_title_matches_exactly() {
         let text = format!("{}{}", banner("REDIS INSIGHT"), "X=1\n");
         assert!(!filter_env_example(&text, &names(&["redis"])).contains("X=1"));
-        assert!(filter_env_example(&text, &names(&["redisinsight"])).contains("X=1"));
     }
 
     #[test]

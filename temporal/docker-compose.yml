@@ -4,6 +4,13 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}temporal-schema-setup
     image: temporalio/admin-tools:${TEMPORAL_VERSION:-1.33.0}
     restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
     command: ["/bin/sh", "/setup-schema.sh"]
     environment:
       - SQL_PLUGIN=postgres12
@@ -25,6 +32,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}temporal
     image: temporalio/server:${TEMPORAL_VERSION:-1.33.0}
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       temporal-schema-setup:
         condition: service_completed_successfully
@@ -71,6 +80,13 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}temporal-create-namespace
     image: temporalio/admin-tools:${TEMPORAL_VERSION:-1.33.0}
     restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
     command: ["/bin/sh", "/create-namespace.sh"]
     environment:
       - TEMPORAL_ADDRESS=temporal:7233
@@ -101,6 +117,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}temporal-ui
     image: temporalio/ui:${TEMPORAL_UI_VERSION:-2.61.0}
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

@@ -20,7 +20,7 @@ const FOOTER: &[&str] = &[
     "",
     "Opt-in UI auth (oauth2-proxy + OIDC issuer; OFF by default):",
     "  • Candidates: mermaid-live-editor, temporal UI, chromadb, qdrant, kafka-ui",
-    "  • Enable: set AUTH_ENABLED=true and AUTH_MIDDLEWARE=auth-default in that service .env, then restart",
+    "  • Enable: set AUTH_ENABLED=true and AUTH_MIDDLEWARE=auth-default in that service .env, then dss up",
     "  • Status: dss env summary  (shows AUTH gateway on/off)",
     "  • Setup: see oauth2-proxy/README.md and docs/configuration.md",
     "",

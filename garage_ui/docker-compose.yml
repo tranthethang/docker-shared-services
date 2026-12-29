@@ -3,6 +3,10 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}garage-webui
     image: khairul169/garage-webui:1.1.0
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     labels:
       - "traefik.enable=true"
       - "sandbox.stack=${SANDBOX_NAME:-sandbox}"
@@ -14,7 +18,7 @@ services:
       - API_BASE_URL=http://garage:3903
       - S3_ENDPOINT_URL=http://garage:3900
       - S3_REGION=garage
-      - API_ADMIN_KEY=${GARAGE_ADMIN_TOKEN:?Set GARAGE_ADMIN_TOKEN in garage_ui/.env (copy from garage/.env)}
+      - API_ADMIN_KEY=${GARAGE_ADMIN_TOKEN:?Set GARAGE_ADMIN_TOKEN in the root .env - run make setup}
       - AUTH_USER_PASS=${GARAGE_UI_AUTH_USER_PASS:?Set GARAGE_UI_AUTH_USER_PASS in garage_ui/.env}
     deploy:
       resources:
@@ -24,8 +28,39 @@ services:
     networks:
       - traefik_proxy
       - backend_net
-    # No Docker healthcheck: khairul169/garage-webui is a scratch image (no shell or wget).
-    # A failing healthcheck makes Traefik v3 omit the router (filters unhealthy containers).
+    # No Docker healthcheck on garage-webui itself: khairul169/garage-webui is a scratch image.
+    # Health is checked by garage-webui-probe below via shared network namespace.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  garage-webui-probe:
+    container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}garage-webui-probe
+    image: curlimages/curl:8.24.0
+    entrypoint: ["sleep", "infinity"]
+    network_mode: "service:garage-webui"
+    restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      garage-webui:
+        condition: service_started
+        restart: true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.05"
+          memory: 32M
+    healthcheck:
+      test: ["CMD", "curl", "-sS", "-o", "/dev/null", "--max-time", "3", "http://127.0.0.1:3909/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     logging:
       driver: json-file
       options:

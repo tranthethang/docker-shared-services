@@ -1,9 +1,7 @@
 # --- Environment & Secrets ---
 .env
-.env.local
-.env.production
-.env.*.local
-.env.test
+**/.env
+**/.env.*
 
 # --- Docker Data & Volumes (Global) ---
 **/data/

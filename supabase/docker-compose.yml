@@ -14,6 +14,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}supabase-studio
     image: supabase/studio:2026.08.03-sha-022b374
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -68,6 +70,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}supabase-kong
     image: kong/kong:3.9.3
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -156,6 +160,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}supabase-auth
     image: supabase/gotrue:v2.189.0
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -217,6 +223,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}supabase-storage
     image: supabase/storage-api:v1.60.4
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -268,6 +276,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}realtime-dev.supabase-realtime
     image: supabase/realtime:v2.102.3
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -322,6 +332,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}supabase-meta
     image: supabase/postgres-meta:v0.96.6
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -362,6 +374,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}supabase-db
     image: supabase/postgres:17.6.1.136
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

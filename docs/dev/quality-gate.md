@@ -37,6 +37,27 @@ Rules:
 
 A failure names the compose file and the service. Fix the compose file, or the table at the top of `repo_rules.rs` when a new data store is added.
 
+`cli/src/security_rules.rs` runs alongside `repo_rules.rs` under `make test` and enforces Compose hardening across every service:
+
+- Every container declares `security_opt: ["no-new-privileges:true"]`.
+- Scoped stateless, proxy, and probe containers (`socket-proxy`, `*-probe`, `garage-webui`, `oauth2-proxy`) declare `cap_drop: [ALL]`.
+- Every container, including `restart: "no"` one-shots, declares `deploy.resources.limits` and `logging` rotation.
+- No container sets `privileged: true`, `pid: host`, `ipc: host`, or a `:latest` image tag.
+- Every published host port binds `127.0.0.1:` only.
+
+`cli/src/env_rules.rs` checks the env templates under `make test`:
+
+- The root `.env.example` defines each key in `ROOT_OWNED_KEYS` once, and no other key.
+- No `<service>/.env.example` repeats a root-owned key. `supabase` and `woodpecker` are exempt, because their `.env` is self-contained.
+
+## CI security scans
+
+`.github/workflows/ci.yml` runs a `security` job in parallel with `validate`:
+
+- `trivy config` scans the repository and fails on `HIGH,CRITICAL` findings. Explicit exceptions live in `.trivyignore.yaml`.
+- `hadolint` lints `libreoffice-writer/Dockerfile` using `.hadolint.yaml` (`failure-threshold: error`).
+- `cargo audit` checks `cli/Cargo.lock` against the RustSec advisory database.
+
 ## Git hooks
 
 `make hooks` installs [prek](https://github.com/j178/prek) hooks from `.pre-commit-config.yaml`:

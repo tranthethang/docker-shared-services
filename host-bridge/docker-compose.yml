@@ -1,8 +1,10 @@
 services:
   host-bridge:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}host-bridge
-    image: haproxy:3.0.8
+    image: haproxy:3.0.33
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -31,7 +33,7 @@ services:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
       - "127.0.0.1:${MEMCACHED_PORT:-11211}:11211"
       - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
-      - "127.0.0.1:9092:9092"
+      - "127.0.0.1:${KAFKA_PORT:-9092}:9092"
       - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
     networks:
       - data_net
@@ -46,7 +48,7 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - haproxy -c -f /tmp/haproxy.runtime.cfg
+        - kill -0 1 && cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | grep -q ':1538 .* 0A '
       interval: 30s
       timeout: 5s
       retries: 3

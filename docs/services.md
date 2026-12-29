@@ -10,7 +10,7 @@ ______________________________________________________________________
 
 ### Databases
 
-- **Postgres** (PostgreSQL 18) - Default relational database; shared backend for Gitea, Jenkins, Concourse, SonarQube, Zitadel, Inngest, Temporal, Bugsink, Hasura
+- **Postgres** (PostgreSQL 18) - Default relational database; shared backend for Gitea, Jenkins, Concourse, SonarQube, Zitadel, Inngest, Temporal, Bugsink, Hasura, LiteLLM
 - **PgVector** (PostgreSQL 18) - Standalone relational database with vector support; shared backend for Hindsight
 - **MySQL 8** - Relational database with UTF-8 support
 - **MongoDB** - NoSQL document database
@@ -31,7 +31,7 @@ ______________________________________________________________________
 
 - **Gitea** - Git service with version control
 - **Jenkins** - Pipeline automation and CI/CD
-- **Concourse** - Container-native CI system
+- **Concourse** - Container-native CI system. It does not run in this repo: the worker needs privileged mode, and without it the container restarts in a loop, so builds do not run
 - **Act Runner** - GitHub Actions runner for Gitea
 - **SonarQube** - Code quality analysis
 
@@ -55,7 +55,7 @@ ______________________________________________________________________
 
 ### Developer Tools
 
-- **Verdaccio** - Private npm registry at `https://verdaccio.sandbox.localhost`; host package managers use `http://127.0.0.1:4873/`, and containers on `backend_net` use `http://verdaccio:4873/`. Log in as `admin` with the shared password. Set comma-separated `VERDACCIO_GITHUB_SCOPES`, `VERDACCIO_GITLAB_SCOPES`, and `VERDACCIO_INTERNAL_SCOPES` to route package scopes to those uplinks.
+- **Verdaccio** - Private npm registry at `https://verdaccio.sandbox.localhost`; host package managers use `http://127.0.0.1:4873/`, and containers on `backend_net` use `http://verdaccio:4873/`. Package clients need a Bearer `_authToken` from `npm login --auth-type=legacy --registry=http://127.0.0.1:4873/` as `admin` with the shared password (legacy `_auth` fails on Verdaccio 7). Set comma-separated `VERDACCIO_GITHUB_SCOPES`, `VERDACCIO_GITLAB_SCOPES`, and `VERDACCIO_INTERNAL_SCOPES` to route package scopes to those uplinks.
 - **LibreOffice Writer** - Headless UNO document runtime (no app code) for document automation: `127.0.0.1:2002` on the host, `libreoffice-writer:2002` on `backend_net`. Ships Vietnamese fonts, UI language, and spell-check. See [libreoffice-writer/README.md](../libreoffice-writer/README.md).
 
 ### LLM proxy
@@ -90,7 +90,7 @@ Mac **TCP** aliases for the default profile (Postgres, Redis, Mailpit SMTP, and 
 | RabbitMQ UI        | `https://rabbitmq.sandbox.localhost`                                                               | `admin` / `DSS_SHARED_PASSWORD`                                                                     |
 | Adminer            | `https://adminer.sandbox.localhost`                                                                | -                                                                                                   |
 | ChromaDB Admin     | `https://chromadb-admin.sandbox.localhost`                                                         | -                                                                                                   |
-| Garage Web UI      | `https://garage-ui.sandbox.localhost`                                                              | `admin` / `DSS_SHARED_PASSWORD`; copy `GARAGE_ADMIN_TOKEN` from `garage/.env` into `garage_ui/.env` |
+| Garage Web UI      | `https://garage-ui.sandbox.localhost`                                                              | `admin` / `DSS_SHARED_PASSWORD`; reads `GARAGE_ADMIN_TOKEN` from the root `.env`                    |
 | Gitea              | `https://gitea.sandbox.localhost`                                                                  | -                                                                                                   |
 | Crawl4AI           | `https://crawl4ai.sandbox.localhost`                                                               | Bearer token from `crawl4ai/.env`                                                                   |
 | Hindsight API      | `https://hindsight.sandbox.localhost` (Traefik only; MCP `/mcp/<bank>/`)                           | Set `HINDSIGHT_API_LLM_API_KEY` in `hindsight/.env`                                                 |

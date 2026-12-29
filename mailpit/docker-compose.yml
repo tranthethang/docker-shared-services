@@ -8,8 +8,10 @@ services:
       - "traefik.http.routers.mailpit.entrypoints=web"
       - "traefik.http.services.mailpit.loadbalancer.server.port=8025"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}mailpit
-    image: axllent/mailpit:v1.27.11
+    image: axllent/mailpit:v1.35.1
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

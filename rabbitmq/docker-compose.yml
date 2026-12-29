@@ -8,8 +8,10 @@ services:
       - "traefik.http.routers.rabbitmq.entrypoints=web"
       - "traefik.http.services.rabbitmq.loadbalancer.server.port=15672"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}rabbitmq
-    image: "rabbitmq:4.2.1-management-alpine"
+    image: "rabbitmq:4.2.9-management-alpine"
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     stop_grace_period: 60s
     deploy:
       resources:
