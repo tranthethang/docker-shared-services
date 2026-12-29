@@ -23,6 +23,8 @@ struct ServiceSecurity {
     has_cap_drop_all: bool,
     has_limits: bool,
     has_logging: bool,
+    has_log_max_size: bool,
+    has_log_max_file: bool,
     forbidden: Vec<String>,
     images: Vec<String>,
     ports: Vec<String>,
@@ -69,7 +71,7 @@ fn strip_quotes(s: &str) -> &str {
 fn parse_services(text: &str) -> BTreeMap<String, ServiceSecurity> {
     let mut out: BTreeMap<String, ServiceSecurity> = BTreeMap::new();
     let (mut in_services, mut current, mut key) = (false, String::new(), String::new());
-    let (mut in_deploy, mut in_resources) = (false, false);
+    let (mut in_deploy, mut in_resources, mut in_log_options) = (false, false, false);
 
     for line in text.lines() {
         let trimmed = line.trim();
@@ -92,6 +94,7 @@ fn parse_services(text: &str) -> BTreeMap<String, ServiceSecurity> {
             key.clear();
             in_deploy = false;
             in_resources = false;
+            in_log_options = false;
             continue;
         }
         let Some(svc) = out.get_mut(&current) else {
@@ -101,6 +104,7 @@ fn parse_services(text: &str) -> BTreeMap<String, ServiceSecurity> {
             key = trimmed.split(':').next().unwrap_or("").to_string();
             in_deploy = key == "deploy";
             in_resources = false;
+            in_log_options = false;
             if key == "logging" {
                 svc.has_logging = true;
             }
@@ -142,9 +146,19 @@ fn parse_services(text: &str) -> BTreeMap<String, ServiceSecurity> {
                     .push(strip_quotes(trimmed.trim_start_matches('-')).to_string());
             } else if in_deploy {
                 in_resources = trimmed == "resources:";
+            } else if key == "logging" {
+                in_log_options = trimmed == "options:";
             }
-        } else if ind == 8 && in_deploy && in_resources && trimmed == "limits:" {
-            svc.has_limits = true;
+        } else if ind == 8 {
+            if in_deploy && in_resources && trimmed == "limits:" {
+                svc.has_limits = true;
+            } else if key == "logging" && in_log_options {
+                if trimmed.starts_with("max-size:") {
+                    svc.has_log_max_size = true;
+                } else if trimmed.starts_with("max-file:") {
+                    svc.has_log_max_file = true;
+                }
+            }
         }
     }
     out
@@ -172,6 +186,13 @@ fn stateless_proxies_and_probes_drop_all_capabilities() {
             .unwrap_or_else(|| panic!("{dir}/{name}: service not found"));
         assert!(svc.has_cap_drop_all, "{dir}/{name}: missing cap_drop ALL");
     }
+    for (dir, text) in &files {
+        for (name, svc) in parse_services(text) {
+            if name == "socket-proxy" || name.ends_with("-probe") {
+                assert!(svc.has_cap_drop_all, "{dir}/{name}: missing cap_drop ALL");
+            }
+        }
+    }
 }
 
 #[test]
@@ -183,6 +204,10 @@ fn every_service_declares_resource_limits_and_logging() {
                 "{dir}/{name}: missing deploy.resources.limits"
             );
             assert!(svc.has_logging, "{dir}/{name}: missing logging config");
+            assert!(
+                svc.has_log_max_size && svc.has_log_max_file,
+                "{dir}/{name}: missing logging rotation (max-size/max-file)"
+            );
         }
     }
 }

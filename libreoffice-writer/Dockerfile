@@ -38,5 +38,5 @@ WORKDIR /data
 EXPOSE 2002
 VOLUME /data
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD python3 -c "import os, socket; s = socket.create_connection(('127.0.0.1', int(os.environ.get('UNO_PORT', '2002'))), 3); s.close()"
+    CMD ["python3", "-c", "import os, socket; s = socket.create_connection(('127.0.0.1', int(os.environ.get('UNO_PORT', '2002'))), 3); s.close()"]
 ENTRYPOINT ["/usr/bin/tini", "--", "/entrypoint.sh"]
