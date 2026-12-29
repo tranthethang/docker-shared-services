@@ -23,7 +23,10 @@ pub const VALIDATION_RULES: Table<&[&str]> = &[
     ("minio", &["MINIO_ROOT_PASSWORD"]),
     ("mongodb", &["MONGO_ROOT_PASSWORD"]),
     ("mysql8", &["MYSQL_ROOT_PASSWORD"]),
-    ("oauth2-proxy", &["OAUTH2_PROXY_COOKIE_SECRET"]),
+    (
+        "oauth2-proxy",
+        &["OAUTH2_PROXY_COOKIE_SECRET", "OAUTH2_PROXY_CLIENT_SECRET"],
+    ),
     ("pgvector", &["PGVECTOR_PASSWORD"]),
     ("postgres", &["SHARED_PG_PASSWORD"]),
     ("rabbitmq", &["RABBITMQ_PASSWORD"]),

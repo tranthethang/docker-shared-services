@@ -152,7 +152,8 @@
     "category": "Admin UI",
     "description": "Web admin dashboard for Garage clusters and buckets.",
     "containers": [
-      "garage-webui"
+      "garage-webui",
+      "garage-webui-probe"
     ],
     "web_ui": [
       "https://garage-ui.{domain}"

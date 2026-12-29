@@ -5,6 +5,11 @@ services:
     image: alpine:3.25.1
     restart: "no"
     user: "0:0"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
     volumes:
       - crawl4ai_data:/var/lib/crawl4ai
     command:
@@ -12,6 +17,11 @@ services:
       - -ec
       - |
         chown -R 999:999 /var/lib/crawl4ai
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   crawl4ai:
     labels:

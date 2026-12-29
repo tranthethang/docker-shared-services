@@ -5,6 +5,11 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}garage-config-init
     image: alpine:3.25.1
     restart: "no"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
     volumes:
       - ./config/garage.toml:/src/garage.toml:ro
       - garage_config:/etc/garage
@@ -14,6 +19,11 @@ services:
       - |
         cp /src/garage.toml /etc/garage/garage.toml
         chmod 444 /etc/garage/garage.toml
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   garage:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}garage

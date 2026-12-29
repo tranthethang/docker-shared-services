@@ -7,7 +7,7 @@ services:
       - "traefik.http.routers.dozzle.entrypoints=web"
       - "traefik.http.services.dozzle.loadbalancer.server.port=8080"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}dozzle
-    image: amir20/dozzle:v10.10
+    image: amir20/dozzle:v10.10.0
     restart: "${RESTART_POLICY:-unless-stopped}"
     deploy:
       resources:
