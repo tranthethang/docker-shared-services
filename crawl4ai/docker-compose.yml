@@ -4,6 +4,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}crawl4ai-volume-init
     image: alpine:3.25.1
     restart: "no"
+    security_opt:
+      - no-new-privileges:true
     user: "0:0"
     deploy:
       resources:
@@ -35,6 +37,8 @@ services:
     # Pin patch version for reproducibility (was :latest).
     image: "unclecode/crawl4ai:0.7.8"
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       crawl4ai-volume-init:
         condition: service_completed_successfully

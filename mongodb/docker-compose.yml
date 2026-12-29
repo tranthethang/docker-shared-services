@@ -3,6 +3,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}mongodb
     image: "mongo:9.0.9"
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

@@ -3,6 +3,10 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}garage-webui
     image: khairul169/garage-webui:1.1.0
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     labels:
       - "traefik.enable=true"
       - "sandbox.stack=${SANDBOX_NAME:-sandbox}"
@@ -38,6 +42,10 @@ services:
     entrypoint: ["sleep", "infinity"]
     network_mode: "service:garage-webui"
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       garage-webui:
         condition: service_started

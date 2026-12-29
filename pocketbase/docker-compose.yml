@@ -10,6 +10,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}pocketbase
     image: "ghcr.io/muchobien/pocketbase:0.39.4"
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

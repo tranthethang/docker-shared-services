@@ -10,6 +10,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}appsmith
     image: appsmith/appsmith-ce:v2.8.4
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

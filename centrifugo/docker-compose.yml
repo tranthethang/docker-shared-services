@@ -3,6 +3,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}centrifugo
     image: centrifugo/centrifugo:v6.10.6
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     command: ["centrifugo", "--config=/centrifugo/config.json"]
     deploy:
       resources:

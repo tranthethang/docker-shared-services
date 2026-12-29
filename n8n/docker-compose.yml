@@ -10,6 +10,8 @@ services:
     image: docker.n8n.io/n8nio/n8n:1.123.112
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}n8n
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

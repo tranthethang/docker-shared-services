@@ -3,6 +3,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}litellm
     image: ${LITELLM_IMAGE:-ghcr.io/berriai/litellm:v1.115.1}
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     command:
       - "--config"
       - "/app/config.yaml"

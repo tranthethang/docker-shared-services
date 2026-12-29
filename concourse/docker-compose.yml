@@ -10,6 +10,8 @@ services:
     image: concourse/concourse:7.14.3
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}concourse
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     command: quickstart
     volumes:
       - concourse_data:/concourse

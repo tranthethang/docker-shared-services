@@ -9,6 +9,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}dozzle
     image: amir20/dozzle:v10.10.0
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -43,6 +45,10 @@ services:
     image: tecnativa/docker-socket-proxy:v0.5.0
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}dozzle-socket-proxy
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:

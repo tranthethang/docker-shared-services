@@ -4,6 +4,8 @@ services:
     image: postgres:18.7-alpine
     entrypoint: ["/bin/bash", "/usr/local/bin/dss-entrypoint.sh"]
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     stop_grace_period: 60s
     deploy:
       resources:

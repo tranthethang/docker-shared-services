@@ -6,6 +6,8 @@ services:
     user: "0"
     command: start-from-init --masterkeyFromEnv
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -80,6 +82,8 @@ services:
     image: ghcr.io/zitadel/zitadel-login:${ZITADEL_VERSION:-v4.23.2}
     user: "0"
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

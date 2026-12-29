@@ -3,6 +3,10 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}oauth2-proxy
     image: quay.io/oauth2-proxy/oauth2-proxy:${OAUTH2_PROXY_VERSION:-v7.15.6}
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:
@@ -72,6 +76,10 @@ services:
     entrypoint: ["sleep", "infinity"]
     network_mode: "service:oauth2-proxy"
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     # restart: true makes `docker compose restart` restart the probe after oauth2-proxy;
     # otherwise it races the shared network namespace and stays exited.
     depends_on:

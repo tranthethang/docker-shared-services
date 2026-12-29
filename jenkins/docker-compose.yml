@@ -11,6 +11,8 @@ services:
     image: jenkins/jenkins:2.580.3-lts-alpine
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}jenkins
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:${JENKINS_AGENT_PORT:-50000}:50000"
     deploy:

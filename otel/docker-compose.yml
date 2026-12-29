@@ -4,6 +4,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}otel-collector
     command: ["--config=/etc/otel-config.yaml"]
     restart: ${RESTART_POLICY:-unless-stopped}
+    security_opt:
+      - no-new-privileges:true
     environment:
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
       VICTORIALOGS_USER: ${VICTORIALOGS_USER:-admin}
@@ -42,6 +44,8 @@ services:
     image: victoriametrics/victoria-logs:${VICTORIALOGS_VERSION:-v1.57.0}
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}victorialogs
     restart: ${RESTART_POLICY:-unless-stopped}
+    security_opt:
+      - no-new-privileges:true
     command:
       - -envflag.enable
       - -storageDataPath=/victoria-logs-data
@@ -75,6 +79,10 @@ services:
     entrypoint: ["sleep", "infinity"]
     network_mode: "service:otel-collector"
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     # restart: true makes `docker compose restart` restart the probe after otel-collector;
     # otherwise it races the shared network namespace and stays exited.
     depends_on:

@@ -3,6 +3,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}hasura
     image: hasura/graphql-engine:${HASURA_VERSION:-v2.51.11}
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

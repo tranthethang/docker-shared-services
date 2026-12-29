@@ -3,6 +3,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}minio
     image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     command: server /data --console-address ":9001"
     deploy:
       resources:

@@ -4,6 +4,8 @@ services:
     # Pin version for reproducibility (was :latest). Bump this tag to upgrade.
     image: inngest/inngest:v1.60.0
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:

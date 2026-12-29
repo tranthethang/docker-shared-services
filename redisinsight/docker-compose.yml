@@ -10,6 +10,8 @@ services:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}redisinsight
     image: "redis/redisinsight:2.70.1"
     restart: "${RESTART_POLICY:-unless-stopped}"
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
