@@ -49,15 +49,9 @@ pub enum Method {
 
 /// Secrets `setup` fills when empty: service -> (VAR, method, nbytes).
 pub const AUTO_SECRETS: Table<&[(&str, Method, usize)]> = &[
-    (".", &[("TRAEFIK_DASHBOARD_AUTH", Method::Htpasswd, 16)]),
+    (".", &[("GARAGE_ADMIN_TOKEN", Method::Base64, 32)]),
     ("bugsink", &[("BUGSINK_SECRET_KEY", Method::Base64, 50)]),
-    (
-        "garage",
-        &[
-            ("GARAGE_RPC_SECRET", Method::Hex, 32),
-            ("GARAGE_ADMIN_TOKEN", Method::Base64, 32),
-        ],
-    ),
+    ("garage", &[("GARAGE_RPC_SECRET", Method::Hex, 32)]),
     (
         "inngest",
         &[
@@ -126,7 +120,8 @@ pub const KNOWN_SECRET_PLACEHOLDERS: &[&str] = &[
     "850181e4652dd023b7a98c58ae0d2d34bd487ee0cc3254aed6eda37307425907",
 ];
 
-/// One shared password is written to every key here (service dir -> vars).
+/// One shared password is written to every key here (service dir -> vars). A root-owned key is
+/// listed under `.` only; an existing service copy of it is updated too.
 pub const SHARED_PASSWORD_KEYS: Table<&[&str]> = &[
     (
         ".",
@@ -134,59 +129,34 @@ pub const SHARED_PASSWORD_KEYS: Table<&[&str]> = &[
             "DSS_SHARED_PASSWORD",
             "SHARED_PG_PASSWORD",
             "PGVECTOR_PASSWORD",
-            "MYSQL_PASSWORD",
-            "MYSQL_ROOT_PASSWORD",
-            "MARIADB_PASSWORD",
-            "MARIADB_ROOT_PASSWORD",
-            "MONGO_ROOT_PASSWORD",
             "REDIS_PASSWORD",
-            "RABBITMQ_PASSWORD",
-            "MINIO_ROOT_PASSWORD",
-            "VICTORIALOGS_PASSWORD",
-            "QDRANT_API_KEY",
-            "JWT_SIGNING_KEY",
-            "CENTRIFUGO_API_KEY",
         ],
     ),
-    ("bugsink", &["SHARED_PG_PASSWORD"]),
     ("centrifugo", &["CENTRIFUGO_API_KEY", "JWT_SIGNING_KEY"]),
-    ("concourse", &["SHARED_PG_PASSWORD"]),
-    ("gitea", &["SHARED_PG_PASSWORD"]),
-    (
-        "hasura",
-        &["SHARED_PG_PASSWORD", "HASURA_GRAPHQL_ADMIN_SECRET"],
-    ),
-    ("hindsight", &["PGVECTOR_PASSWORD"]),
-    ("inngest", &["SHARED_PG_PASSWORD", "REDIS_PASSWORD"]),
-    ("jenkins", &["SHARED_PG_PASSWORD"]),
-    ("litellm", &["SHARED_PG_PASSWORD"]),
+    ("hasura", &["HASURA_GRAPHQL_ADMIN_SECRET"]),
     ("mariadb", &["MARIADB_PASSWORD", "MARIADB_ROOT_PASSWORD"]),
     ("minio", &["MINIO_ROOT_PASSWORD"]),
     ("mongodb", &["MONGO_ROOT_PASSWORD"]),
     ("mysql8", &["MYSQL_PASSWORD", "MYSQL_ROOT_PASSWORD"]),
     ("otel", &["VICTORIALOGS_PASSWORD"]),
-    ("pgvector", &["PGVECTOR_PASSWORD"]),
-    ("postgres", &["SHARED_PG_PASSWORD"]),
     ("qdrant", &["QDRANT_API_KEY"]),
     ("rabbitmq", &["RABBITMQ_PASSWORD"]),
-    ("redis", &["REDIS_PASSWORD"]),
-    ("sonarqube", &["SHARED_PG_PASSWORD"]),
     ("supabase", &["POSTGRES_PASSWORD", "DASHBOARD_PASSWORD"]),
-    ("temporal", &["SHARED_PG_PASSWORD"]),
     ("verdaccio", &["VERDACCIO_PASSWORD"]),
-    ("zitadel", &["ZITADEL_ADMIN_PASSWORD", "SHARED_PG_PASSWORD"]),
+    ("zitadel", &["ZITADEL_ADMIN_PASSWORD"]),
 ];
 
 /// (service, key, template) values that embed the password as `{password}`.
-pub const SHARED_PASSWORD_TEMPLATES: &[(&str, &str, &str)] = &[
-    (".", "CONCOURSE_ADD_LOCAL_USER", "admin:{password}"),
-    ("concourse", "CONCOURSE_ADD_LOCAL_USER", "admin:{password}"),
-    (
-        "zitadel",
-        "ZITADEL_CACHES_CONNECTORS_REDIS_URL",
-        "redis://:{password}@redis:6379/0",
-    ),
-];
+pub const SHARED_PASSWORD_TEMPLATES: &[(&str, &str, &str)] =
+    &[("concourse", "CONCOURSE_ADD_LOCAL_USER", "admin:{password}")];
+
+/// Old `(service, key, template)` copies. Setup updates a filled one and never adds one,
+/// because Compose builds the value from root-owned keys.
+pub const LEGACY_PASSWORD_TEMPLATES: &[(&str, &str, &str)] = &[(
+    "zitadel",
+    "ZITADEL_CACHES_CONNECTORS_REDIS_URL",
+    "redis://:{password}@redis:6379/0",
+)];
 
 /// (service, key, username) values holding a bcrypt `user:hash` of the password.
 pub const SHARED_PASSWORD_BCRYPT: &[(&str, &str, &str)] =

@@ -9,8 +9,8 @@ S3-compatible object store; deployed here in single-node mode (`replication_fact
 - Config: directory mount `./config` → `/etc/garage` (`GARAGE_CONFIG_FILE=/etc/garage/garage.toml`)
 
 > **Browser admin UI:** use **[Garage Web UI](../garage_ui/README.md)** at
-> `https://garage-ui.sandbox.localhost` (`make up service=garage_ui`). Copy
-> `GARAGE_ADMIN_TOKEN` from this directory’s `.env` into `garage_ui/.env`.
+> `https://garage-ui.sandbox.localhost` (`make up service=garage_ui`). Both
+> services read `GARAGE_ADMIN_TOKEN` from the root `.env`.
 >
 > **`https://admin.garage.sandbox.localhost/`** is the REST Admin API only (Bearer token).
 > Opening it in a browser returns `Unknown API endpoint: GET /` — not a dashboard.
@@ -18,7 +18,7 @@ S3-compatible object store; deployed here in single-node mode (`replication_fact
 
 ## Setup
 
-1. Create `.env` and generate secrets (preferred: from repo root):
+1. Create the `.env` files and generate secrets from the repo root:
 
    ```bash
    # From docker-shared-services root — creates missing .env files and
@@ -26,20 +26,12 @@ S3-compatible object store; deployed here in single-node mode (`replication_fact
    make setup
    ```
 
-   Or manually in this directory:
+   Setup writes `GARAGE_ADMIN_TOKEN` to the root `.env` and `GARAGE_RPC_SECRET` to `garage/.env`.
+
+1. Start it from the repo root. A direct `docker compose up` here does not read the root `.env`.
 
    ```bash
-   cp .env.example .env
-   sed -i '' "s/^GARAGE_RPC_SECRET=.*/GARAGE_RPC_SECRET=$(openssl rand -hex 32)/" .env
-   sed -i '' "s/^GARAGE_ADMIN_TOKEN=.*/GARAGE_ADMIN_TOKEN=$(openssl rand -base64 32)/" .env
-   ```
-
-   (drop the `''` after `-i` if you're on GNU sed/Linux)
-
-1. Start it:
-
-   ```bash
-   docker compose up -d
+   cli/target/release/dss up --service garage
    ```
 
 1. **Bootstrap the cluster layout.** Unlike MinIO, Garage does not accept any data until you

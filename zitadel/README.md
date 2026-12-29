@@ -39,4 +39,4 @@ Zitadel stores its schema in the `zitadel` database inside the shared `postgres`
 
 1. Start shared Redis: `make up service=redis`
 1. In `zitadel/.env`, set `ZITADEL_CACHES_CONNECTORS_REDIS_ENABLED=true` and uncomment the three `ZITADEL_CACHES_*_CONNECTOR=redis` lines.
-1. Restart: `make restart service=zitadel`
+1. Recreate the container: `cli/target/release/dss up --service zitadel`. The cache URL uses `REDIS_PASSWORD` from the root `.env`.

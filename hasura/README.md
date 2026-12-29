@@ -29,7 +29,7 @@ Hasura stores metadata (and uses `PG_DATABASE_URL` as the default Postgres sourc
   docker exec -it postgres psql -U postgres -c 'CREATE DATABASE hasura;'
   ```
 
-Connection defaults (override in `hasura/.env`; the in-network port is always 5432):
+Connection defaults (the in-network port is always 5432). `SHARED_PG_DB` is in `hasura/.env`. The other keys are in the root `.env`:
 
 ```text
 SHARED_PG_HOST=postgres

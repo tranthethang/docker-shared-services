@@ -1,5 +1,6 @@
 //! Fill unique secrets and apply the one shared password to every `.env`.
 
+use super::ownership::shadowed_keys;
 use super::secrets::{bcrypt_auth, generate_hs256_jwt, generate_password, generate_secret};
 use super::tables::*;
 use super::{env_path, error, get_services, read_value, set_value, success, warning};
@@ -109,6 +110,9 @@ fn fill_one(
 /// Fill empty auto-generated secrets. Returns how many values were written.
 pub fn fill_secrets(root: &Path, arg: Option<&str>) -> Result<usize, String> {
     println!("\nFilling empty auto-generated secrets...\n");
+    if env_path(root, ".").exists() {
+        adopt_garage_token(root);
+    }
     let mut filled = 0;
     for s in get_services(arg) {
         let env = env_path(root, &s);
@@ -127,25 +131,31 @@ pub fn fill_secrets(root: &Path, arg: Option<&str>) -> Result<usize, String> {
     } else {
         println!("\n✅ Generated {filled} secret value(s).");
     }
-    sync_garage_ui_token(root);
+    fill_empty_garage_copies(root);
     Ok(filled)
 }
 
-fn sync_garage_ui_token(root: &Path) {
-    let (ui, garage) = (env_path(root, "garage_ui"), env_path(root, "garage"));
-    if !ui.exists() || !garage.exists() {
-        return;
+/// Use the token of an old `garage/.env` as the root value. A new one would not match that install.
+fn adopt_garage_token(root: &Path) {
+    let root_env = env_path(root, ".");
+    let key = "GARAGE_ADMIN_TOKEN";
+    let token = read_value(&env_path(root, "garage"), key).unwrap_or_default();
+    let has_root = read_value(&root_env, key).is_some_and(|v| !v.is_empty());
+    if !token.is_empty() && !has_root && set_value(&root_env, key, &token).is_ok() {
+        success("root .env: copied GARAGE_ADMIN_TOKEN from garage/.env");
     }
-    let token = read_value(&garage, "GARAGE_ADMIN_TOKEN").unwrap_or_default();
-    if token.is_empty()
-        || !read_value(&ui, "GARAGE_ADMIN_TOKEN")
-            .unwrap_or_default()
-            .is_empty()
-    {
-        return;
-    }
-    if set_value(&ui, "GARAGE_ADMIN_TOKEN", &token).is_ok() {
-        success("garage_ui: copied GARAGE_ADMIN_TOKEN from garage/.env");
+}
+
+/// Fill an empty old copy of the token, because an empty service value overrides the root value.
+fn fill_empty_garage_copies(root: &Path) {
+    let key = "GARAGE_ADMIN_TOKEN";
+    let token = read_value(&env_path(root, "."), key).unwrap_or_default();
+    for s in ["garage", "garage_ui"] {
+        let env = env_path(root, s);
+        let empty = read_value(&env, key).is_some_and(|v| v.is_empty());
+        if empty && !token.is_empty() && set_value(&env, key, &token).is_ok() {
+            success(&format!("{s}: copied {key} from the root .env"));
+        }
     }
 }
 
@@ -195,7 +205,8 @@ fn should_overwrite(key: &str, current: Option<&str>, force: bool) -> bool {
     }
 }
 
-/// `(service, key, value)` for every shared-password key whose `.env` exists.
+/// `(service, key, value)` for every shared-password key whose `.env` exists, plus the copies of
+/// root-owned keys that old service files still hold.
 fn targets(root: &Path, password: &str) -> Result<Vec<(String, String, String)>, String> {
     let has = |s: &str| env_path(root, s).exists();
     let mut out = Vec::new();
@@ -204,6 +215,28 @@ fn targets(root: &Path, password: &str) -> Result<Vec<(String, String, String)>,
             keys.iter()
                 .map(|k| (s.to_string(), k.to_string(), password.to_string())),
         );
+    }
+    let root_keys = lookup(SHARED_PASSWORD_KEYS, ".").unwrap_or(&[]);
+    for s in get_services(None) {
+        let copies = shadowed_keys(root, &s);
+        out.extend(
+            copies
+                .iter()
+                .filter(|k| root_keys.contains(k))
+                .map(|k| (s.clone(), k.to_string(), password.to_string())),
+        );
+    }
+    let filled =
+        |s: &str, k: &str| read_value(&env_path(root, s), k).is_some_and(|v| !v.is_empty());
+    for (s, k, tpl) in LEGACY_PASSWORD_TEMPLATES
+        .iter()
+        .filter(|(s, k, _)| filled(s, k))
+    {
+        out.push((
+            s.to_string(),
+            k.to_string(),
+            tpl.replace("{password}", password),
+        ));
     }
     for (s, k, tpl) in SHARED_PASSWORD_TEMPLATES.iter().filter(|(s, _, _)| has(s)) {
         out.push((

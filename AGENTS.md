@@ -45,6 +45,8 @@ Every `make` target and `dss` subcommand uses the `cli/` Rust binary, which `mak
 
 - `depends_on` does not cross Compose projects. `dss up --service <name>` must start that service's `dependency_queue` and wait until each backend container is `running` and, when a healthcheck exists, `healthy`. A created container is not ready.
 - `make setup` prompts before writing `.env` files. Skip it when there is no TTY (`cli/target/release/dss setup --yes`).
+- The root `.env` owns the keys in `ROOT_OWNED_KEYS` (`cli/src/env/ownership.rs`). Do not repeat them in a service `.env.example`: a service value overrides the root value.
+- `dss restart` does not apply a changed `.env`. Use `dss up`, which recreates the container.
 - Root `.env` must exist before `dss up` or `make console` starts services. Create it with `make setup`.
 - Setup rejects the legacy password `Password102!`.
 - The prebuilt `dss` binary is copied into exports (no `cli/` sources needed). An export holds only the services you pick, listed in its `dss-package.json`.

@@ -19,7 +19,7 @@ services:
           cpus: "${LITELLM_CPUS_RESERVED:-0.1}"
           memory: "${LITELLM_MEMORY_RESERVED:-256M}"
     environment:
-      DATABASE_URL: "postgresql://postgres:${SHARED_PG_PASSWORD:?Set SHARED_PG_PASSWORD in litellm/.env - run make setup}@postgres:5432/litellm"
+      DATABASE_URL: "postgresql://${SHARED_PG_USER:-postgres}:${SHARED_PG_PASSWORD:?Set SHARED_PG_PASSWORD in the root .env - run make setup}@${SHARED_PG_HOST:-postgres}:5432/litellm"
       LITELLM_MASTER_KEY: "${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY in litellm/.env - run make setup}"
       LITELLM_SALT_KEY: "${LITELLM_SALT_KEY:?Set LITELLM_SALT_KEY in litellm/.env - run make setup}"
       SERVER_ROOT_PATH: ""

@@ -153,13 +153,38 @@ fn dashboard_auth_needs_shared_password_and_escapes_lone_dollars() {
 }
 
 #[test]
-fn garage_ui_token_is_copied_from_garage() {
-    let root = tree("sync");
+fn garage_token_of_an_old_install_becomes_the_root_value() {
+    let root = tree("adopt");
+    write(&root, ".env", "GARAGE_ADMIN_TOKEN=\n");
     write(&root, "garage/.env", "GARAGE_ADMIN_TOKEN=tok\n");
     write(&root, "garage_ui/.env", "GARAGE_ADMIN_TOKEN=\n");
-    sync_garage_ui_token(&root);
-    assert_eq!(
-        read_value(&root.join("garage_ui/.env"), "GARAGE_ADMIN_TOKEN").unwrap(),
-        "tok"
+    fill_secrets(&root, Some(".")).unwrap();
+    for file in [".env", "garage/.env", "garage_ui/.env"] {
+        assert_eq!(
+            read_value(&root.join(file), "GARAGE_ADMIN_TOKEN").unwrap(),
+            "tok",
+            "{file}"
+        );
+    }
+}
+
+#[test]
+fn root_owned_password_updates_old_copies_and_adds_none() {
+    let root = tree("copies");
+    write(&root, ".env", "SHARED_PG_PASSWORD=old\n");
+    write(&root, "gitea/.env", "SHARED_PG_PASSWORD=old\n");
+    write(&root, "jenkins/.env", "JENKINS_DB_NAME=jenkins\n");
+    write(
+        &root,
+        "zitadel/.env",
+        "ZITADEL_CACHES_CONNECTORS_REDIS_URL=\n",
     );
+    let pw = "Strong-Password-123";
+    fill_shared_password(&root, Some(pw), true, false).unwrap();
+    let get = |f: &str, k: &str| read_value(&root.join(f), k);
+    assert_eq!(get(".env", "SHARED_PG_PASSWORD").as_deref(), Some(pw));
+    assert_eq!(get("gitea/.env", "SHARED_PG_PASSWORD").as_deref(), Some(pw));
+    assert_eq!(get("jenkins/.env", "SHARED_PG_PASSWORD"), None);
+    let url = "ZITADEL_CACHES_CONNECTORS_REDIS_URL";
+    assert_eq!(get("zitadel/.env", url).as_deref(), Some(""));
 }

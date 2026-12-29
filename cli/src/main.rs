@@ -4,6 +4,8 @@ mod commands;
 mod config;
 mod docker;
 mod env;
+#[cfg(test)]
+mod env_rules;
 mod info;
 mod package;
 #[cfg(test)]

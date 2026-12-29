@@ -45,6 +45,11 @@ A failure names the compose file and the service. Fix the compose file, or the t
 - No container sets `privileged: true`, `pid: host`, `ipc: host`, or a `:latest` image tag.
 - Every published host port binds `127.0.0.1:` only.
 
+`cli/src/env_rules.rs` checks the env templates under `make test`:
+
+- The root `.env.example` defines each key in `ROOT_OWNED_KEYS` once, and no other key.
+- No `<service>/.env.example` repeats a root-owned key. `supabase` and `woodpecker` are exempt, because their `.env` is self-contained.
+
 ## CI security scans
 
 `.github/workflows/ci.yml` runs a `security` job in parallel with `validate`:

@@ -119,10 +119,30 @@ The OpenTelemetry stack stores logs only. It accepts traces and metrics, then dr
 
 ### Configuration
 
-The root `.env` holds the shared password, base domain, and stack name. Each service folder has its own `.env` for that service's settings.
+The root `.env` is the single source for values that several services share: the domain, the Postgres, PgVector, and Redis connection, the Garage admin token, and the published ports. Each service folder has its own `.env` for that service's settings only.
+
+Do not copy a root key into `<service>/.env`. The service value would override the root value. `make setup` warns about such copies.
 
 - [Change passwords, ports, or the domain](docs/configuration.md)
 - [Run several stacks on one host](docs/configuration.md#several-stacks-on-one-host)
+- [Add a service to the stack](docs/dev/adding-a-service.md)
+
+### Rotate the PostgreSQL password
+
+1. Set the new `SHARED_PG_PASSWORD` in the root `.env`. Use a URL-safe value, for example from `openssl rand -hex 24`.
+1. Recreate Postgres. On an existing volume, the container runs `ALTER USER` with the new password when it starts.
+
+   ```bash
+   cli/target/release/dss up --service postgres
+   ```
+
+1. Recreate each running service that uses Postgres: `bugsink`, `concourse`, `gitea`, `hasura`, `inngest`, `jenkins`, `litellm`, `sonarqube`, `temporal`, `zitadel`.
+
+   ```bash
+   cli/target/release/dss up --service <name>
+   ```
+
+`dss restart` does not read a changed `.env`. PgVector needs a manual step, see [Rotate the shared password](docs/troubleshooting.md#rotate-the-shared-password).
 - [Require a login for selected UIs](docs/configuration.md#opt-in-oidc-ui-authentication), which is off by default
 - [Look up URLs and credentials](docs/services.md)
 

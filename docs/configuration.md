@@ -8,7 +8,28 @@ ______________________________________________________________________
 
 ### Environment Files
 
-Each service has a `.env.example` file. Copy and customize:
+There are two levels:
+
+| File             | Holds                                                                 |
+| ---------------- | --------------------------------------------------------------------- |
+| `.env` (root)    | Values that several services share. Each key is defined here only.    |
+| `<service>/.env` | Settings of one service: limits, versions, database name, own secrets |
+
+The root file owns these keys:
+
+- Stack: `DOMAIN`, `SANDBOX_NAME`, `SANDBOX_SUBNET_BASE`, `RESTART_POLICY`, `TZ`, `DSS_SHARED_PASSWORD`
+- Connections: `SHARED_PG_HOST`, `SHARED_PG_USER`, `SHARED_PG_PASSWORD`, `PGVECTOR_HOST`, `PGVECTOR_USER`, `PGVECTOR_PASSWORD`, `REDIS_HOST`, `REDIS_PASSWORD`, `GARAGE_ADMIN_TOKEN`
+- Published ports: `SHARED_PG_PORT`, `PGVECTOR_PORT`, `SUPABASE_DB_PORT`, `MYSQL_PORT`, `MARIADB_PORT`, `MONGO_PORT`, `REDIS_PORT`, `MEMCACHED_PORT`, `RABBITMQ_PORT`, `KAFKA_PORT`, `MAILPIT_SMTP_PORT`
+
+`dss up` passes the root `.env` to Compose first and the service `.env` second, so a service value overrides a root value, even when it is empty. `make setup` and `dss env validate` warn when a service file repeats a root key. Delete the repeated line to use the root value. `supabase` and `woodpecker` keep a self-contained `.env`.
+
+`SHARED_PG_DB` and `PGVECTOR_DB` stay in each service file, because each service uses its own database.
+
+Compose reads `$` in a value as a variable, so write `$$` for a literal `$`. Services put the Postgres, PgVector, and Redis passwords into URLs, so avoid `@`, `:`, `/`, `?`, `#`, and `%` in them.
+
+A change takes effect when Compose recreates the container. Run `cli/target/release/dss up --service <name>`; `dss restart` keeps the old values.
+
+Each service has a `.env.example` file. `make setup` copies it, or copy it by hand:
 
 ```bash
 cp pgvector/.env.example pgvector/.env
@@ -24,7 +45,7 @@ cp pgvector/.env.example pgvector/.env
 DOMAIN=dev.example.test
 ```
 
-`dss up` passes the root `.env` to Compose first and the service `.env` second. A value in a service `.env` overrides the root value. Traefik labels, the Traefik default rule, the per-service URLs, and `dss info` all follow `DOMAIN`.
+Traefik labels, the Traefik default rule, the per-service URLs, and `dss info` all follow `DOMAIN`.
 
 Per-service host and URL variables are empty in the `.env.example` files. Each one has a `# Default:` comment that shows the value built from `DOMAIN`, for example `ZITADEL_HOSTNAME` defaults to `zitadel.${DOMAIN}`. Set one only to give that service a different host.
 
@@ -77,7 +98,7 @@ masterkey and `REALTIME_DB_ENC_KEY` encrypt existing data. Replace those values 
 first start, or after resetting that service's data.
 
 ```bash
-# Generate a random shared password and write it into all service .env files
+# Generate a random shared password and write it into the root .env and the service .env files
 make setup
 
 # Or choose a secure shared password
@@ -90,24 +111,28 @@ cli/target/release/dss env passwords --password 'MyNewSharedPass' --force
 ```
 
 The chosen value is stored as `DSS_SHARED_PASSWORD` in the root `.env` and copied
-into each service’s password variables (Postgres, Redis, MinIO, VictoriaLogs, …).
-Run `make setup` before direct `docker compose up` commands so the required `.env` files and credentials exist.
+into the other password variables of the root `.env` and into each service’s own password variables.
+Start services with `dss up`. A direct `docker compose up` in a service directory does not read the root `.env` and stops on a missing value.
 The Traefik dashboard uses `admin` and this shared password at `https://traefik.sandbox.localhost/dashboard/`.
 
 ### Change a single service password
 
 ```bash
-# Edit that service's .env only (won't be overwritten unless you pass force=1)
+# Root .env (shared by several services)
 SHARED_PG_PASSWORD=your_strong_password
 PGVECTOR_PASSWORD=your_strong_password
+
+# mysql8/.env and mongodb/.env (used by one service)
 MYSQL_ROOT_PASSWORD=your_strong_password
 MONGO_ROOT_PASSWORD=your_strong_password
 ```
 
+`make setup` keeps these values. `dss env passwords --force` overwrites them. A data service that already has a volume also needs the change inside the running service, see [Rotate the shared password](troubleshooting.md#rotate-the-shared-password).
+
 ### Change Ports
 
 ```bash
-# Edit service .env file
+# Edit the root .env, then run: cli/target/release/dss up --service host-bridge
 PGVECTOR_PORT=5555          # pgvector's host port (default is already 5433,
                              # chosen so it never clashes with Postgres 18 on 5432)
 MYSQL_PORT=3307              # Instead of 3306
@@ -194,7 +219,7 @@ AUTH_ENABLED=true
 AUTH_MIDDLEWARE=auth-default
 ```
 
-Then `cli/target/release/dss restart --service <folder>`. Set `AUTH_MIDDLEWARE=auth-none` (and `AUTH_ENABLED=false`) to return to public access.
+Then `cli/target/release/dss up --service <folder>`. Set `AUTH_MIDDLEWARE=auth-none` (and `AUTH_ENABLED=false`) to return to public access.
 
 ### Initial candidates (default: off)
 
@@ -215,7 +240,7 @@ cli/target/release/dss info                             # Lists gateway URL + op
 cli/target/release/dss env summary                      # Per-UI AUTH gateway on/off
 cli/target/release/dss up --service oauth2-proxy
 cli/target/release/dss logs --service oauth2-proxy
-cli/target/release/dss restart --service mermaid-live-editor
+cli/target/release/dss up --service mermaid-live-editor
 ```
 
 Full gateway details: [oauth2-proxy/README.md](../oauth2-proxy/README.md).

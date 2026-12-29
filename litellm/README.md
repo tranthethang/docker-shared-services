@@ -84,7 +84,7 @@ model-route rejection.
 ## Configuration
 
 - `config.yaml` — proxy settings only. Models and virtual keys are created in the UI.
-- `litellm/.env` — image pin, Postgres password, `LITELLM_MASTER_KEY`, and `LITELLM_SALT_KEY`.
+- `litellm/.env` — image pin, `LITELLM_MASTER_KEY`, and `LITELLM_SALT_KEY`.
   `make setup` fills empty master and salt keys.
 
 See also [docs/services.md](../docs/services.md) and
