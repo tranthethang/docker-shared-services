@@ -1,7 +1,7 @@
 services:
   host-bridge:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}host-bridge
-    image: haproxy:3.0.33
+    image: haproxy:3.5.1
     restart: "${RESTART_POLICY:-unless-stopped}"
     security_opt:
       - no-new-privileges:true
