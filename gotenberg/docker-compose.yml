@@ -1,7 +1,7 @@
 services:
   gotenberg:
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}gotenberg
-    image: gotenberg/gotenberg:8.40.0
+    image: gotenberg/gotenberg:9.17.0
     restart: "${RESTART_POLICY:-unless-stopped}"
     security_opt:
       - no-new-privileges:true
