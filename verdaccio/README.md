@@ -18,21 +18,33 @@ The default address is `https://verdaccio.sandbox.localhost/`. If you changed `D
    cli/target/release/dss up --service verdaccio
    ```
 
-2. Check that the registry answers with `PONG`:
+2. Let Node.js trust your local certificate. You only do this once:
+
+   ```bash
+   echo 'export NODE_USE_SYSTEM_CA=1' >> ~/.zshrc
+   ```
+
+3. Load the setting in your current terminal:
+
+   ```bash
+   source ~/.zshrc
+   ```
+
+4. Check that the registry answers with `PONG`:
 
    ```bash
    npm ping --registry=https://verdaccio.sandbox.localhost/
    ```
 
-3. Open `verdaccio/.env` and find your account. `VERDACCIO_USER` defaults to `admin`. The password is in `VERDACCIO_PASSWORD`.
+5. Open `verdaccio/.env` and find your account. `VERDACCIO_USER` defaults to `admin`. The password is in `VERDACCIO_PASSWORD`.
 
-4. Sign in with that account:
+6. Sign in with your account:
 
    ```bash
    npm login --registry=https://verdaccio.sandbox.localhost/ --auth-type=legacy
    ```
 
-5. Check that npm shows your username:
+7. Check that npm shows your username:
 
    ```bash
    npm whoami --registry=https://verdaccio.sandbox.localhost/
@@ -163,6 +175,10 @@ By default, Verdaccio also looks up `@local` packages on the public npm registry
    ```
 
 ## If something goes wrong
+
+### You see `UNABLE_TO_VERIFY_LEAF_SIGNATURE`
+
+Node.js does not trust your local certificate. Repeat steps 2 and 3 of [sign-in](#start-the-registry-and-sign-in). If the error stays, run `mkcert -install` once.
 
 ### You see `E401` or `ENEEDAUTH`
 
