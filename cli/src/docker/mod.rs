@@ -8,9 +8,7 @@ pub mod state;
 pub mod stats;
 
 use crate::config::{PACKAGE_REQUIRES, START_ORDER};
-use crate::stack::read_env_value;
 use std::io::{BufRead, BufReader};
-use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
@@ -171,23 +169,6 @@ pub fn shutdown_queue(services: &[String]) -> Vec<String> {
     sorted
 }
 
-const OAUTH2_REASON: &str =
-    "OIDC client not set — fill OAUTH2_PROXY_CLIENT_ID and OAUTH2_PROXY_CLIENT_SECRET in oauth2-proxy/.env";
-
-/// Why `service` is display-only, or `None` when it can start.
-pub fn label_only_reason(root: &Path, service: &str) -> Option<String> {
-    if service != "oauth2-proxy" {
-        return None;
-    }
-    let env = root.join("oauth2-proxy/.env");
-    if !env.is_file() {
-        return Some("oauth2-proxy/.env is missing — run make setup".into());
-    }
-    let unset = |key| read_env_value(&env, key).is_none_or(|v| v.is_empty());
-    (unset("OAUTH2_PROXY_CLIENT_ID") || unset("OAUTH2_PROXY_CLIENT_SECRET"))
-        .then(|| OAUTH2_REASON.into())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,7 +179,7 @@ mod tests {
 
     #[test]
     fn direct_dependencies_come_from_the_requires_table() {
-        assert_eq!(direct_dependencies("hindsight", None), ["pgvector"]);
+        assert_eq!(direct_dependencies("hasura", None), ["postgres"]);
         assert_eq!(direct_dependencies("inngest", None), ["postgres", "redis"]);
         assert!(direct_dependencies("postgres", None).is_empty());
         assert_eq!(
@@ -216,14 +197,8 @@ mod tests {
 
     #[test]
     fn startup_queue_orders_selection_and_dedups() {
-        let queue = startup_queue(&names(&[
-            "hindsight",
-            "redis",
-            "pgvector",
-            "traefik",
-            "redis",
-        ]));
-        assert_eq!(queue, ["traefik", "pgvector", "redis", "hindsight"]);
+        let queue = startup_queue(&names(&["hasura", "redis", "postgres", "traefik", "redis"]));
+        assert_eq!(queue, ["traefik", "postgres", "redis", "hasura"]);
         let unknown = startup_queue(&names(&["zz", "aa", "postgres"]));
         assert_eq!(unknown, ["postgres", "aa", "zz"]);
     }
@@ -232,31 +207,5 @@ mod tests {
     fn shutdown_is_reverse_of_startup_with_traefik_last() {
         let down = shutdown_queue(&names(&["redis", "traefik", "postgres", "hasura"]));
         assert_eq!(down, ["hasura", "redis", "postgres", "traefik"]);
-    }
-
-    #[test]
-    fn oauth2_proxy_gate_blocks_without_credentials() {
-        let root = std::env::temp_dir().join(format!("dss-gate-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        assert_eq!(label_only_reason(&root, "redis"), None);
-        assert!(label_only_reason(&root, "oauth2-proxy")
-            .unwrap()
-            .contains("missing"));
-        let dir = root.join("oauth2-proxy");
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            dir.join(".env"),
-            "OAUTH2_PROXY_CLIENT_ID=abc\nOAUTH2_PROXY_CLIENT_SECRET=\n",
-        )
-        .unwrap();
-        assert!(label_only_reason(&root, "oauth2-proxy")
-            .unwrap()
-            .contains("OIDC client not set"));
-        std::fs::write(
-            dir.join(".env"),
-            "OAUTH2_PROXY_CLIENT_ID=abc\nOAUTH2_PROXY_CLIENT_SECRET=s\n",
-        )
-        .unwrap();
-        assert_eq!(label_only_reason(&root, "oauth2-proxy"), None);
     }
 }

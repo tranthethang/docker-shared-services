@@ -6,7 +6,6 @@ services:
       - "traefik.docker.network=${SANDBOX_NAME:+${SANDBOX_NAME}_}traefik_proxy"
       - "traefik.http.routers.qdrant.rule=Host(`qdrant.${DOMAIN:-sandbox.localhost}`)"
       - "traefik.http.routers.qdrant.entrypoints=web"
-      - "traefik.http.routers.qdrant.middlewares=${AUTH_MIDDLEWARE:-auth-none}"
       - "traefik.http.services.qdrant.loadbalancer.server.port=6333"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}qdrant
     image: qdrant/qdrant:v1.21.0

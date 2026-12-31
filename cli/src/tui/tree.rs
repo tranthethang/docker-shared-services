@@ -159,19 +159,14 @@ fn group_row(
 
 fn service_row(app: &App, r: &ServiceStatus) -> [Line<'static>; 4] {
     let t = &app.theme;
-    let locked = app.locked.contains_key(&r.name);
     let (dot, dot_style) = state_dot(r.state, t);
     let green = Style::new().fg(t.green).add_modifier(Modifier::BOLD);
     let red = Style::new().fg(t.red).add_modifier(Modifier::BOLD);
     let (mark, mark_style, health, health_look) = match app.pending.get(&r.name) {
         Some(Change::Start) => ("+", green, "will start", green),
         Some(Change::Remove) => ("-", red, "will remove", red),
-        None => {
-            let mark = if locked { "—" } else { " " };
-            (mark, dot_style, r.health, health_style(r.health, t))
-        }
+        None => (" ", dot_style, r.health, health_style(r.health, t)),
     };
-    let name_color = if locked { t.text_muted } else { t.text_primary };
     let (cpu, mem) = app.service_stats(r);
     let usage = if mem > 0 || cpu > 0.0 {
         // One decimal does not fit from 1000% on.
@@ -191,7 +186,7 @@ fn service_row(app: &App, r: &ServiceStatus) -> [Line<'static>; 4] {
             Span::styled(mark, mark_style),
             Span::styled(dot, dot_style),
         ]),
-        Line::styled(format!("  {}", r.name), Style::new().fg(name_color)),
+        Line::styled(format!("  {}", r.name), Style::new().fg(t.text_primary)),
         Line::styled(health, health_look),
         Line::styled(usage, usage_style).right_aligned(),
     ]

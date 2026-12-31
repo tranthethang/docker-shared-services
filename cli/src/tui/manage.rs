@@ -57,13 +57,11 @@ impl App {
         };
     }
 
-    /// Drop the changes that are already true, and those of services that are now locked.
+    /// Drop the changes that are already true.
     pub(super) fn drop_done_changes(&mut self) {
-        let (rows, locked) = (&self.rows, &self.locked);
-        self.pending.retain(|name, change| {
-            let done = rows.iter().any(|r| r.name == *name && change.is_done(r));
-            !done && !locked.contains_key(name)
-        });
+        let rows = &self.rows;
+        self.pending
+            .retain(|name, change| !rows.iter().any(|r| r.name == *name && change.is_done(r)));
     }
 
     pub(super) fn toggle_mark(&mut self) -> Vec<Effect> {
@@ -71,10 +69,6 @@ impl App {
             return vec![];
         };
         let (name, running) = (row.name.clone(), row.running_count > 0);
-        if let Some(reason) = self.locked.get(&name) {
-            self.status = format!("{name} is label only: {reason}");
-            return vec![];
-        }
         if self.pending.remove(&name).is_none() {
             let change = if running {
                 Change::Remove
@@ -92,7 +86,7 @@ impl App {
         let names: Vec<String> = self
             .visible()
             .iter()
-            .filter(|r| r.running_count == 0 && !self.locked.contains_key(&r.name))
+            .filter(|r| r.running_count == 0)
             .map(|r| r.name.clone())
             .collect();
         for name in names {
@@ -118,7 +112,6 @@ impl App {
         self.pending = self
             .rows
             .iter()
-            .filter(|r| !self.locked.contains_key(&r.name))
             .filter_map(|r| {
                 let change = match (wanted.contains(r.name.as_str()), r.running_count > 0) {
                     (true, false) => Change::Start,

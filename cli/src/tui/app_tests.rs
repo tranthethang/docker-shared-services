@@ -37,14 +37,10 @@ pub(in crate::tui) fn loaded() -> App {
     let rows = vec![
         row("postgres", 1, 1),
         row("redis", 0, 0),
-        row("hindsight", 0, 0),
-        row("oauth2-proxy", 0, 0),
+        row("hasura", 0, 0),
+        row("host-bridge", 0, 0),
     ];
-    let locked = BTreeMap::from([(
-        "oauth2-proxy".to_string(),
-        "OIDC client not set".to_string(),
-    )]);
-    app.on_msg(Msg::Statuses(Ok((rows, locked))));
+    app.on_msg(Msg::Statuses(Ok(rows)));
     app
 }
 
@@ -57,10 +53,7 @@ fn start_refresh_and_error() {
     let mut app = App::new();
     assert_eq!(app.on_start(), [Effect::Refresh]);
     assert!(app.on_start().is_empty());
-    let effects = app.on_msg(Msg::Statuses(Ok((
-        vec![row("redis", 0, 0)],
-        BTreeMap::new(),
-    ))));
+    let effects = app.on_msg(Msg::Statuses(Ok(vec![row("redis", 0, 0)])));
     assert_eq!(effects, [Effect::Refresh]);
     assert_eq!(app.rows.len(), 1);
     app.on_msg(Msg::Statuses(Err("Cannot reach Docker".into())));
@@ -136,7 +129,7 @@ fn up_stop_restart_run_at_once_and_block_while_busy() {
 }
 
 #[test]
-fn down_and_label_only_rules() {
+fn down_asks_first() {
     let mut app = loaded();
     assert!(app.on_key(key('d')).is_empty());
     assert!(matches!(app.modal, Some(Modal::Confirm { .. })));
@@ -147,11 +140,6 @@ fn down_and_label_only_rules() {
         [Effect::Run(Plan::Single("postgres".into(), OpKind::Down))]
     );
     assert!(app.busy);
-    select_service(&mut app, "oauth2-proxy");
-    app.busy = false;
-    assert!(app.on_key(key('u')).is_empty() && app.status.contains("label only"));
-    assert!(app.on_key(key('r')).is_empty());
-    assert!(app.on_key(key(' ')).is_empty() && app.pending.is_empty());
 }
 
 #[test]
@@ -188,7 +176,7 @@ fn help_and_shift_r() {
     app.on_key(code(KeyCode::Esc));
     assert!(app.modal.is_none());
     assert_eq!(app.on_key(key('R')), [Effect::Refresh]);
-    app.on_msg(Msg::Statuses(Ok((app.rows.clone(), app.locked.clone()))));
+    app.on_msg(Msg::Statuses(Ok(app.rows.clone())));
     app.busy = true;
     assert!(app.on_key(key('R')).is_empty());
 }
@@ -203,7 +191,7 @@ fn active_zoom_open_and_presets_shortcuts() {
     app.on_key(key('z'));
     assert!(app.zoom_details);
     assert!(app.on_key(key('o')).is_empty()); // postgres has no web_ui
-    select_service(&mut app, "hindsight");
+    select_service(&mut app, "hasura");
     assert!(
         matches!(app.on_key(key('o')).as_slice(), [Effect::OpenUrl(u)] if u.starts_with("https://"))
     );

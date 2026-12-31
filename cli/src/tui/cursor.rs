@@ -3,7 +3,7 @@
 use super::app::{App, Effect};
 use super::tree::{build_tree, TreeRow};
 use crate::docker::state::ServiceStatus;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 /// Identity of a row. It stays the same when the visible rows change.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -133,14 +133,13 @@ impl App {
 
     pub(super) fn apply_statuses(
         &mut self,
-        result: Result<(Vec<ServiceStatus>, BTreeMap<String, String>), String>,
+        result: Result<Vec<ServiceStatus>, String>,
     ) -> Vec<Effect> {
         self.refreshing = false;
         match result {
-            Ok((rows, locked)) => {
+            Ok(rows) => {
                 self.error.clear();
                 self.rows = rows;
-                self.locked = locked;
                 self.drop_done_changes();
                 if !self.busy && self.log_target.is_none() && !self.must_move {
                     self.status = format!("Loaded {} services", self.rows.len());

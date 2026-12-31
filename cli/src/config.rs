@@ -19,7 +19,6 @@ pub const SERVICES: &[&str] = &[
     "gotenberg",
     "hasura",
     "host-bridge",
-    "hindsight",
     "inngest",
     "jenkins",
     "kafka",
@@ -34,7 +33,6 @@ pub const SERVICES: &[&str] = &[
     "mysql8",
     "n8n",
     "node-red",
-    "oauth2-proxy",
     "otel",
     "pgvector",
     "pocketbase",
@@ -89,7 +87,6 @@ pub const START_ORDER: &[&str] = &[
     "postgres",
     "pgvector",
     "zitadel",
-    "oauth2-proxy",
     "redis",
     "mysql8",
     "mariadb",
@@ -104,7 +101,6 @@ pub const START_ORDER: &[&str] = &[
     "mailpit",
     "otel",
     "supabase",
-    "hindsight",
     "hasura",
     "litellm",
 ];
@@ -126,20 +122,13 @@ pub const PACKAGE_REQUIRES: &[(&str, &[&str])] = &[
             "zitadel",
         ],
     ),
-    ("pgvector", &["hindsight"]),
     ("redis", &["inngest", "redisinsight"]),
     ("garage", &["garage_ui"]),
 ];
 
 /// Services checked when the package wizard opens.
 pub const PACKAGE_DEFAULT_SERVICES: &[&str] = &[
-    "traefik",
-    "oauth2-proxy",
-    "postgres",
-    "redis",
-    "adminer",
-    "mailpit",
-    "garage",
+    "traefik", "postgres", "redis", "adminer", "mailpit", "garage",
 ];
 
 /// Old repo default password. Legacy `.env` files may hold it, so setup rejects it.
@@ -188,7 +177,6 @@ mod tests {
         assert_eq!(START_ORDER[0], "traefik");
         let pos = |n| START_ORDER.iter().position(|s| *s == n).unwrap();
         assert!(pos("postgres") < pos("pgvector"));
-        assert!(pos("pgvector") < pos("hindsight"));
     }
 
     #[test]

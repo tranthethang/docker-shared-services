@@ -6,7 +6,6 @@ services:
       - "traefik.docker.network=${SANDBOX_NAME:+${SANDBOX_NAME}_}traefik_proxy"
       - "traefik.http.routers.chromadb.rule=Host(`chromadb.${DOMAIN:-sandbox.localhost}`)"
       - "traefik.http.routers.chromadb.entrypoints=web"
-      - "traefik.http.routers.chromadb.middlewares=${AUTH_MIDDLEWARE:-auth-none}"
       - "traefik.http.services.chromadb.loadbalancer.server.port=8000"
     container_name: ${SANDBOX_NAME:+${SANDBOX_NAME}-}chromadb
     image: chromadb/chroma:1.5.9

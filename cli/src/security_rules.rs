@@ -9,8 +9,6 @@ const CAP_DROP_REQUIRED: &[(&str, &str)] = &[
     ("dozzle", "socket-proxy"),
     ("garage_ui", "garage-webui"),
     ("garage_ui", "garage-webui-probe"),
-    ("oauth2-proxy", "oauth2-proxy"),
-    ("oauth2-proxy", "oauth2-proxy-probe"),
     ("otel", "otel-collector-probe"),
     ("portainer", "portainer-probe"),
     ("traefik", "socket-proxy"),

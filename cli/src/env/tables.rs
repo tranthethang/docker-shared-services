@@ -10,7 +10,6 @@ pub const VALIDATION_RULES: Table<&[&str]> = &[
         &["GARAGE_ADMIN_TOKEN", "GARAGE_UI_AUTH_USER_PASS"],
     ),
     ("hasura", &["HASURA_GRAPHQL_ADMIN_SECRET"]),
-    ("hindsight", &["HINDSIGHT_API_LLM_API_KEY"]),
     ("inngest", &["INNGEST_EVENT_KEY", "INNGEST_SIGNING_KEY"]),
     (
         "litellm",
@@ -23,10 +22,6 @@ pub const VALIDATION_RULES: Table<&[&str]> = &[
     ("minio", &["MINIO_ROOT_PASSWORD"]),
     ("mongodb", &["MONGO_ROOT_PASSWORD"]),
     ("mysql8", &["MYSQL_ROOT_PASSWORD"]),
-    (
-        "oauth2-proxy",
-        &["OAUTH2_PROXY_COOKIE_SECRET", "OAUTH2_PROXY_CLIENT_SECRET"],
-    ),
     ("pgvector", &["PGVECTOR_PASSWORD"]),
     ("postgres", &["SHARED_PG_PASSWORD"]),
     ("rabbitmq", &["RABBITMQ_PASSWORD"]),
@@ -65,10 +60,6 @@ pub const AUTO_SECRETS: Table<&[(&str, Method, usize)]> = &[
             ("LITELLM_MASTER_KEY", Method::Hex, 32),
             ("LITELLM_SALT_KEY", Method::Hex, 32),
         ],
-    ),
-    (
-        "oauth2-proxy",
-        &[("OAUTH2_PROXY_COOKIE_SECRET", Method::Hex, 16)],
     ),
     (
         "supabase",
@@ -172,23 +163,10 @@ pub const SERVICE_INFO_VARS: Table<&[&str]> = &[
     ("gitea", &["GITEA_SSH_PORT"]),
     ("gotenberg", &["GOTENBERG_API_PORT"]),
     ("hasura", &["HASURA_HOSTNAME"]),
-    (
-        "hindsight",
-        &[
-            "HINDSIGHT_HOSTNAME",
-            "HINDSIGHT_UI_HOSTNAME",
-            "HINDSIGHT_PUBLIC_URL",
-            "HINDSIGHT_UI_PUBLIC_URL",
-        ],
-    ),
     ("libreoffice-writer", &["LIBREOFFICE_WRITER_UNO_PORT"]),
     ("litellm", &["LITELLM_HOSTNAME"]),
     ("mongodb", &["MONGO_PORT"]),
     ("mysql8", &["MYSQL_PORT", "MYSQL_DATABASE"]),
-    (
-        "oauth2-proxy",
-        &["OAUTH2_PROXY_HOSTNAME", "OAUTH2_PROXY_OIDC_ISSUER_URL"],
-    ),
     (
         "otel",
         &["OTEL_COLLECTOR_PORT_GRPC", "OTEL_COLLECTOR_PORT_HTTP"],
@@ -204,16 +182,6 @@ pub const SERVICE_INFO_VARS: Table<&[&str]> = &[
     ("verdaccio", &["VERDACCIO_PORT", "VERDACCIO_HOSTNAME"]),
     ("zitadel", &["ZITADEL_HOSTNAME"]),
 ];
-
-pub const AUTH_OPT_IN_UI_SERVICES: &[&str] = &[
-    "chromadb",
-    "kafka",
-    "mermaid-live-editor",
-    "qdrant",
-    "temporal",
-];
-pub const AUTH_GATEWAY_MIDDLEWARE_OFF: &str = "auth-none";
-pub const AUTH_GATEWAY_MIDDLEWARES_ON: &[&str] = &["auth-default", "auth-admin"];
 
 /// Look up a table row by service name.
 pub fn lookup<T: Copy>(table: Table<T>, service: &str) -> Option<T> {

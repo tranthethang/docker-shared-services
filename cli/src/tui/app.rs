@@ -60,7 +60,7 @@ pub enum Effect {
 
 /// Results that worker threads send back.
 pub enum Msg {
-    Statuses(Result<(Vec<ServiceStatus>, BTreeMap<String, String>), String>),
+    Statuses(Result<Vec<ServiceStatus>, String>),
     Stats(BTreeMap<String, ContainerStat>),
     Capacity(DockerCapacity),
     DiskUsage(DiskUsage),
@@ -78,7 +78,6 @@ pub fn is_wide(width: u16) -> bool {
 #[derive(Default)]
 pub struct App {
     pub rows: Vec<ServiceStatus>,
-    pub locked: BTreeMap<String, String>,
     pub filter: String,
     pub filter_mode: bool,
     /// Index of the selected row. `cursor.rs` derives it from `selected_id`.

@@ -11,7 +11,7 @@ ______________________________________________________________________
 ### Databases
 
 - **Postgres** (PostgreSQL 18) - Default relational database; shared backend for Gitea, Jenkins, Concourse, SonarQube, Zitadel, Inngest, Temporal, Bugsink, Hasura, LiteLLM
-- **PgVector** (PostgreSQL 18) - Standalone relational database with vector support; shared backend for Hindsight
+- **PgVector** (PostgreSQL 18) - Standalone relational database with vector support
 - **MySQL 8** - Relational database with UTF-8 support
 - **MongoDB** - NoSQL document database
 - **Adminer** - Universal database administration interface
@@ -45,10 +45,6 @@ ______________________________________________________________________
 
 - **Hasura** - Instant GraphQL API on shared Postgres 18 (`hasura` database)
 
-### Agent Memory
-
-- **Hindsight** - MCP agent memory (API + control-plane UI); Traefik-only at `hindsight.sandbox.localhost` / `hindsight-ui.sandbox.localhost`; uses shared PgVector
-
 ### Web Crawling & Scraping
 
 - **Crawl4AI** - LLM-friendly web crawler and scraping service
@@ -69,7 +65,6 @@ ______________________________________________________________________
 - **Traefik** - Reverse proxy and load balancer
 - **host-bridge** - HAProxy TCP bridge for default `localhost` dev aliases (`cli/target/release/dss up --service host-bridge`); see [host-bridge/USAGE.md](../host-bridge/USAGE.md)
 - **Zitadel** - Central Identity Provider / OIDC & OAuth2 Server
-- **oauth2-proxy** - Opt-in Traefik authentication gateway (`auth.sandbox.localhost`) for any OIDC issuer
 - **Redis Insight** - Redis management UI
 - **Dozzle** - Live container log tail (complement to VictoriaLogs history search)
 
@@ -82,7 +77,7 @@ Mac **TCP** aliases for the default profile (Postgres, Redis, Mailpit SMTP, and 
 | Service            | Access Point                                                                                       | Credentials after `make setup`                                                                      |
 | :----------------- | :------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
 | Postgres 18        | `localhost:5432`                                                                                   | `postgres` / `DSS_SHARED_PASSWORD`                                                                  |
-| PgVector           | `localhost:5433` (shared backend for Hindsight)                                                    | `postgres` / `DSS_SHARED_PASSWORD`                                                                  |
+| PgVector           | `localhost:5433`                                                                                   | `postgres` / `DSS_SHARED_PASSWORD`                                                                  |
 | MySQL 8            | `localhost:3306`                                                                                   | `uid` / `DSS_SHARED_PASSWORD`                                                                       |
 | MongoDB            | `localhost:27017`                                                                                  | `root` / `DSS_SHARED_PASSWORD`                                                                      |
 | Redis              | `localhost:6379`                                                                                   | - / `DSS_SHARED_PASSWORD`                                                                           |
@@ -93,8 +88,6 @@ Mac **TCP** aliases for the default profile (Postgres, Redis, Mailpit SMTP, and 
 | Garage Web UI      | `https://garage-ui.sandbox.localhost`                                                              | `admin` / `DSS_SHARED_PASSWORD`; reads `GARAGE_ADMIN_TOKEN` from the root `.env`                    |
 | Gitea              | `https://gitea.sandbox.localhost`                                                                  | -                                                                                                   |
 | Crawl4AI           | `https://crawl4ai.sandbox.localhost`                                                               | Bearer token from `crawl4ai/.env`                                                                   |
-| Hindsight API      | `https://hindsight.sandbox.localhost` (Traefik only; MCP `/mcp/<bank>/`)                           | Set `HINDSIGHT_API_LLM_API_KEY` in `hindsight/.env`                                                 |
-| Hindsight UI       | `https://hindsight-ui.sandbox.localhost` (Traefik only)                                            | -                                                                                                   |
 | Hasura             | `https://hasura.sandbox.localhost`                                                                 | Admin secret: `DSS_SHARED_PASSWORD`                                                                 |
 | LiteLLM            | `https://litellm.sandbox.localhost` (`/ui`, `/v1`)                                                 | UI user `admin` / `LITELLM_MASTER_KEY`. Add models and virtual keys in the UI. |
 | Inngest            | `https://inngest.sandbox.localhost`                                                                | -                                                                                                   |
@@ -109,9 +102,8 @@ Mac **TCP** aliases for the default profile (Postgres, Redis, Mailpit SMTP, and 
 | VictoriaLogs       | `https://victorialogs.sandbox.localhost/select/vmui/`                                              | `admin` / `DSS_SHARED_PASSWORD`                                                                     |
 | OTel Collector     | `localhost:4317` (gRPC), `localhost:4318` (HTTP)                                                   | Set `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318`                                        |
 | LibreOffice Writer | `127.0.0.1:2002` (UNO socket); containers: `libreoffice-writer:2002`                               | -                                                                                                   |
-| Temporal UI        | `https://temporal.sandbox.localhost`                                                               | Opt-in OIDC authentication via `AUTH_*` (off by default)                                            |
+| Temporal UI        | `https://temporal.sandbox.localhost`                                                               | -                                                                                                   |
 | Traefik            | `https://traefik.sandbox.localhost/dashboard/`                                                     | `admin` / `DSS_SHARED_PASSWORD`                                                                     |
-| oauth2-proxy       | `https://auth.sandbox.localhost` (Traefik only)                                                    | OIDC issuer URL and client id/secret in `oauth2-proxy/.env`                                         |
 | Zitadel            | `https://zitadel.sandbox.localhost`                                                                | `zitadel-admin@zitadel.zitadel.sandbox.localhost` / `DSS_SHARED_PASSWORD`                           |
 | Verdaccio          | `https://verdaccio.sandbox.localhost`; npm: `127.0.0.1:4873`; containers: `http://verdaccio:4873/` | `admin` / `DSS_SHARED_PASSWORD`                                                                     |
 
@@ -119,10 +111,10 @@ ______________________________________________________________________
 
 ## 📊 Service Statistics
 
-- **Total Services**: 49
-- **AI & Search**: 3 (Crawl4AI, Hindsight, LiteLLM)
+- **Total Services**: 47
+- **AI & Search**: 2 (Crawl4AI, LiteLLM)
 - **Admin UI**: 6 (Adminer, ChromaDB Admin, Dockge, Garage UI, Portainer, Redis Insight)
-- **Auth & Gateway**: 4 (host-bridge, oauth2-proxy, Traefik, Zitadel)
+- **Auth & Gateway**: 3 (host-bridge, Traefik, Zitadel)
 - **CI/CD**: 6 (Act Runner, Concourse, Gitea, Jenkins, SonarQube, Woodpecker)
 - **Cache & Queue**: 5 (Centrifugo, Kafka, Memcached, RabbitMQ, Redis)
 - **Database**: 9 (ChromaDB, MariaDB, MongoDB, MySQL 8, PgVector, PocketBase, Postgres 18, Qdrant, Supabase)

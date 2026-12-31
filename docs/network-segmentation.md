@@ -44,7 +44,6 @@ Below is the mapping for all container services in the repository:
 | **gotenberg**               | PDF Conversion Service    |       ❌        |      ✅       |     ❌     | Internal HTTP API / localhost:3030                   |
 | **hasura**                  | GraphQL Engine            |       ✅        |      ✅       |     ✅     | Traefik GraphQL API/Console + PostgreSQL on data_net |
 | **host-bridge**             | HAProxy TCP bridge        |       ❌        |      ✅       |     ✅     | Default dev TCP on 127.0.0.1; start via `dss up`     |
-| **hindsight**               | MCP Memory Service        |       ✅        |      ✅       |     ✅     | Traefik Web UI/API + PgVector on data_net            |
 | **inngest**                 | Background Job Platform   |       ✅        |      ✅       |     ✅     | Traefik Web UI + PostgreSQL/Redis on data_net        |
 | **jenkins**                 | Automation Server         |       ✅        |      ✅       |     ✅     | Traefik Web UI + PostgreSQL on data_net              |
 | **kafka** (broker)          | Event Streaming Broker    |       ❌        |      ❌       |     ✅     | data_net only; kafka-ui joins data_net               |
@@ -58,10 +57,9 @@ Below is the mapping for all container services in the repository:
 | **mysql8**                  | Relational Database       |       ❌        |      ❌       |     ✅     | data_net only; Mac TCP via host-bridge               |
 | **n8n**                     | Workflow Automation       |       ✅        |      ✅       |     ✅     | Traefik Web UI + DB connectors & APIs                |
 | **node-red**                | Flow-Based Automation     |       ✅        |      ✅       |     ✅     | Traefik Web UI + DB connectors & APIs                |
-| **oauth2-proxy**            | Auth Gateway              |       ✅        |      ✅       |     ❌     | Traefik Auth Gateway + configured OIDC issuer        |
 | **otel-collector**          | OpenTelemetry Collector   |       ❌        |      ✅       |     ✅     | OTLP on backend_net; exports to VictoriaLogs         |
 | **victorialogs**            | Log Store & UI            |       ✅        |      ❌       |     ✅     | Traefik Web UI; otel-collector writes on data_net    |
-| **pgvector**                | PostgreSQL 18 + Vector    |       ❌        |      ❌       |     ✅     | data_net only; Hindsight joins data_net              |
+| **pgvector**                | PostgreSQL 18 + Vector    |       ❌        |      ❌       |     ✅     | data_net only; Mac TCP via host-bridge               |
 | **pocketbase**              | PocketBase Backend & UI   |       ✅        |      ✅       |     ❌     | Traefik Web UI + backend API                         |
 | **postgres**                | PostgreSQL 18 Shared DB   |       ❌        |      ❌       |     ✅     | data_net only; consumers join data_net               |
 | **qdrant**                  | Vector Search Engine      |       ✅        |      ❌       |     ✅     | Traefik Web UI/API + data_net                        |
@@ -112,7 +110,3 @@ A `:ro` bind mount of `/var/run/docker.sock` does not limit the Docker API. A cl
 | woodpecker-agent | `woodpecker-socket-proxy` | `woodpecker_docker` | runs CI containers (`POST`, etc.) |
 
 `portainer`, `dockge`, and `act_runner` mount the socket read-write because they manage containers. Treat each of them as root-equivalent on the host.
-
-## Auth gateway scope
-
-The auth middlewares (`auth-default`, `auth-admin`) apply only to requests that pass through Traefik. Containers on `traefik_proxy` can reach each other's ports directly and bypass them. This is accepted for a local development stack.

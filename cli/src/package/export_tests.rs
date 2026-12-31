@@ -40,11 +40,11 @@ fn stack_names_follow_the_pattern() {
 
 #[test]
 fn resolves_backends_and_traefik_in_service_order() {
-    let all = resolve_services(&names(&["hindsight"]), &repo()).unwrap();
-    assert!(all.contains(&"pgvector".to_string()) && all.contains(&"traefik".to_string()));
+    let all = resolve_services(&names(&["hasura"]), &repo()).unwrap();
+    assert!(all.contains(&"postgres".to_string()) && all.contains(&"traefik".to_string()));
     let pos = |n: &str| all.iter().position(|s| s == n).unwrap();
     assert!(
-        pos("hindsight") < pos("pgvector") && pos("pgvector") < pos("traefik"),
+        pos("hasura") < pos("postgres") && pos("postgres") < pos("traefik"),
         "SERVICES order"
     );
     assert_eq!(
@@ -77,8 +77,8 @@ fn partition_separates_added_dependencies() {
 #[test]
 fn exporting_one_service_writes_its_dependencies_and_traefik() {
     let out = temp("one").join("stack");
-    let dest = export_stack(&names(&["hindsight"]), "demo", &repo(), Some(out)).unwrap();
-    for dir in ["hindsight", "pgvector", "traefik"] {
+    let dest = export_stack(&names(&["hasura"]), "demo", &repo(), Some(out)).unwrap();
+    for dir in ["hasura", "postgres", "traefik"] {
         assert!(dest.join(dir).join("docker-compose.yml").is_file(), "{dir}");
     }
     for file in [

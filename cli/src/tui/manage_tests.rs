@@ -9,8 +9,7 @@ use crossterm::event::KeyCode;
 use std::collections::BTreeMap;
 
 fn refresh(app: &mut App, rows: Vec<ServiceStatus>) {
-    let locked = app.locked.clone();
-    app.on_msg(Msg::Statuses(Ok((rows, locked))));
+    app.on_msg(Msg::Statuses(Ok(rows)));
 }
 
 fn mark(app: &mut App, name: &str) {
@@ -46,15 +45,15 @@ fn an_outside_start_is_not_a_pending_change() {
 #[test]
 fn marks_build_a_plan_in_order_with_matching_totals() {
     let mut app = loaded();
-    for name in ["hindsight", "redis", "postgres"] {
+    for name in ["hasura", "redis", "postgres"] {
         mark(&mut app, name);
     }
     assert_eq!(app.pending_totals(), "2 to start, 1 to remove");
     let (title, body, got) = confirm(&mut app);
     assert_eq!(title, "Start 2, remove 1");
-    assert!(body.contains("Start:  redis, hindsight\nRemove: postgres"));
+    assert!(body.contains("Start:  redis, hasura\nRemove: postgres"));
     assert!(body.contains("keeps the volumes"));
-    assert_eq!(got, plan(&["redis", "hindsight"], &["postgres"]));
+    assert_eq!(got, plan(&["redis", "hasura"], &["postgres"]));
     assert_eq!(app.on_key(key('y')), [Effect::Run(got)]);
 }
 
@@ -96,7 +95,6 @@ fn a_preset_marks_its_exact_set() {
     rows[0] = row(core[0], 1, 1);
     rows.push(row("minio", 1, 1));
     rows.push(row("kafka", 0, 0));
-    rows.push(row("oauth2-proxy", 1, 1));
     refresh(&mut app, rows);
     mark(&mut app, "kafka");
     app.on_key(key('p'));
@@ -126,20 +124,20 @@ fn a_preset_keeps_a_running_backend_that_it_needs() {
 #[test]
 fn a_refresh_drops_done_changes_and_keeps_failed_ones() {
     let mut app = loaded();
-    for name in ["redis", "hindsight", "postgres"] {
+    for name in ["redis", "hasura", "postgres"] {
         mark(&mut app, name);
     }
     app.on_msg(Msg::OpsDone {
         ok: false,
-        message: "Completed with errors: hindsight".into(),
+        message: "Completed with errors: hasura".into(),
     });
     let rows = vec![
         row("postgres", 0, 0),
         row("redis", 1, 1),
-        row("hindsight", 0, 1),
+        row("hasura", 0, 1),
     ];
     refresh(&mut app, rows);
-    assert_eq!(app.pending.keys().collect::<Vec<_>>(), ["hindsight"]);
+    assert_eq!(app.pending.keys().collect::<Vec<_>>(), ["hasura"]);
     // One operation on another service leaves the mark alone.
     select_service(&mut app, "redis");
     app.on_key(key('s'));
@@ -147,13 +145,9 @@ fn a_refresh_drops_done_changes_and_keeps_failed_ones() {
 }
 
 #[test]
-fn a_locked_service_never_gets_a_mark() {
+fn mark_visible_skips_running_services() {
     let mut app = loaded();
-    mark(&mut app, "oauth2-proxy");
     app.on_key(key('a'));
-    assert!(!app.pending.contains_key("oauth2-proxy") && app.pending.len() == 2);
-    app.locked.insert("redis".into(), "reason".into());
-    let rows = app.rows.clone();
-    refresh(&mut app, rows);
-    assert!(!app.pending.contains_key("redis"));
+    let want = ["hasura", "host-bridge", "redis"];
+    assert_eq!(app.pending.keys().collect::<Vec<_>>(), want);
 }

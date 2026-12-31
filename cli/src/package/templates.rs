@@ -158,8 +158,8 @@ mod tests {
 
     #[test]
     fn makefile_uses_tabs_and_lists_startup_order() {
-        let text = render_makefile(&names(&["hindsight", "pgvector", "traefik"]));
-        assert!(text.starts_with("# Startup order: traefik pgvector hindsight\n"));
+        let text = render_makefile(&names(&["hasura", "postgres", "traefik"]));
+        assert!(text.starts_with("# Startup order: traefik postgres hasura\n"));
         assert!(text.contains("\n\t@$(DSS) up --all\n"));
         assert!(!text.lines().any(|l| l.starts_with('>')));
     }

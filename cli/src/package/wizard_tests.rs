@@ -65,7 +65,7 @@ fn name_step_validates_before_moving_on() {
 fn confirm_returns_services_with_dependencies_and_name() {
     let mut w = Wizard::new();
     w.on_key(key('c'), &repo());
-    w.cursor = w.items.iter().position(|s| *s == "hindsight").unwrap();
+    w.cursor = w.items.iter().position(|s| *s == "hasura").unwrap();
     press(&mut w, KeyCode::Char(' '));
     press(&mut w, KeyCode::Enter);
     type_name(&mut w, "demo");
@@ -75,8 +75,8 @@ fn confirm_returns_services_with_dependencies_and_name() {
     };
     assert_eq!(name, "demo");
     assert!(
-        services.contains(&"hindsight".to_string())
-            && services.contains(&"pgvector".to_string())
+        services.contains(&"hasura".to_string())
+            && services.contains(&"postgres".to_string())
             && services.contains(&"traefik".to_string())
     );
 }

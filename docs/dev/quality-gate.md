@@ -40,7 +40,7 @@ A failure names the compose file and the service. Fix the compose file, or the t
 `cli/src/security_rules.rs` runs alongside `repo_rules.rs` under `make test` and enforces Compose hardening across every service:
 
 - Every container declares `security_opt: ["no-new-privileges:true"]`.
-- Scoped stateless, proxy, and probe containers (`socket-proxy`, `*-probe`, `garage-webui`, `oauth2-proxy`) declare `cap_drop: [ALL]`.
+- Scoped stateless, proxy, and probe containers (`socket-proxy`, `*-probe`, `garage-webui`) declare `cap_drop: [ALL]`.
 - Every container, including `restart: "no"` one-shots, declares `deploy.resources.limits` and `logging` rotation.
 - No container sets `privileged: true`, `pid: host`, `ipc: host`, or a `:latest` image tag.
 - Every published host port binds `127.0.0.1:` only.
